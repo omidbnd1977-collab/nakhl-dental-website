@@ -1152,23 +1152,37 @@ h1, h2, h3 {
 
   .hero-scroll { height: 220vh; }
   .hero-pin { min-height: 100svh; }
-  /* Mobile-only: place clinic signboard on facade (marked hatch area) */
+  /* Mobile-only: physical clinic sign flush on facade (no card border) */
   .hero-sign {
     display: block;
     position: absolute;
     z-index: 3;
-    top: 5.5%;
+    top: 5%;
     left: 50%;
+    width: min(64vw, 250px);
+    padding: 0;
+    margin: 0;
+    border: 0;
+    background: none;
+    border-radius: 0;
+    box-shadow: none;
     transform: translateX(-50%);
-    width: min(72vw, 290px);
     pointer-events: none;
-    filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.35));
+    /* Soft wall contact only — no floating card halo */
+    filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.18)) drop-shadow(0 4px 10px rgba(0, 0, 0, 0.16));
   }
+  .hero-sign picture,
   .hero-sign img {
     display: block;
     width: 100%;
     height: auto;
-    border-radius: 6px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    outline: none;
     user-select: none;
     -webkit-user-drag: none;
   }
@@ -1267,8 +1281,8 @@ h1, h2, h3 {
   .hero-actions { flex-direction: column; align-items: stretch; }
   .hero-actions .btn { width: 100%; }
   .hero-sign {
-    top: 4.5%;
-    width: min(78vw, 300px);
+    top: 4.4%;
+    width: min(70vw, 268px);
   }
 }
 
