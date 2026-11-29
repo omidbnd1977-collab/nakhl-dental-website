@@ -1570,7 +1570,7 @@ h1, h2, h3 {
   mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
   perspective: 1000px;
-  /* Physical LTR track so cards exit right / enter left continuously */
+  /* Physical LTR so cards move right: exit right, enter from left */
   direction: ltr;
 }
 .marquee-track {
@@ -1579,23 +1579,21 @@ h1, h2, h3 {
   width: max-content;
   gap: 0;
   will-change: transform;
-  transform: translate3d(calc(-1 * var(--marquee-distance, 0px)), 0, 0);
-  animation: marquee-ltr var(--marquee-duration, 48s) linear infinite;
+  transform: translate3d(0, 0, 0);
+  /* Animation is driven by JS (rAF) — CSS keyframes caused a multi-card jump */
+  animation: none !important;
 }
-.marquee:hover .marquee-track,
-.marquee.is-paused .marquee-track { animation-play-state: paused; }
 .marquee-group {
   display: flex;
   flex-direction: row;
   flex: 0 0 auto;
   gap: 1rem;
   padding-inline: 0.5rem;
-  direction: rtl; /* keep Persian card labels RTL */
 }
-/* Pixel distance (set by JS) = exact width of one group → seamless loop, no 5-card jump */
-@keyframes marquee-ltr {
-  from { transform: translate3d(calc(-1 * var(--marquee-distance, 0px)), 0, 0); }
-  to { transform: translate3d(0, 0, 0); }
+.marquee-group .spec-item,
+.marquee-group .spec-label {
+  direction: rtl;
+  unicode-bidi: isolate;
 }
 
 .spec-item {
@@ -1773,7 +1771,6 @@ h1, h2, h3 {
     mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent);
     -webkit-mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent);
   }
-  .marquee-track { --marquee-duration: 42s; }
   .marquee-group { gap: 0.75rem; }
   .spec-item {
     width: 168px;
@@ -1802,7 +1799,6 @@ h1, h2, h3 {
   .landing-lead { font-size: 0.95rem; line-height: 1.9; }
   .landing-kicker { font-size: 0.78rem; }
 
-  .marquee-track { --marquee-duration: 36s; }
   .spec-item {
     width: 148px;
     padding: 0.6rem 0.6rem 0.8rem;
@@ -1843,6 +1839,7 @@ h1, h2, h3 {
   .tilt-3d { transform: none !important; }
   .hero-veil::after { display: none; }
   .marquee-track { transform: none !important; }
+  .marquee[data-marquee] { overflow-x: auto; }
   .footer-tooth,
   .footer-orbit { animation: none !important; }
 }

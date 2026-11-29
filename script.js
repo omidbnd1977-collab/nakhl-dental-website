@@ -32,13 +32,12 @@
     });
   }
 
-  /* —— Specialty marquee: clone + pixel distance for seamless L→R (exit right) —— */
+  /* —— Specialty marquee: JS pixel loop (enter left → exit right, no group jump) —— */
   const specialtyTrack = document.getElementById("specialtyTrack");
   const specialtyRoot = specialtyTrack?.closest("[data-marquee]") || specialtyTrack?.closest(".marquee");
-  if (specialtyTrack) {
+  if (specialtyTrack && specialtyRoot) {
     const group = specialtyTrack.querySelector(".marquee-group");
     if (group) {
-      // Remove old clones if any (hot reload / re-init safety)
       specialtyTrack.querySelectorAll(".marquee-group[data-clone]").forEach((node) => node.remove());
 
       const clone = group.cloneNode(true);
@@ -51,35 +50,106 @@
       });
       specialtyTrack.appendChild(clone);
 
+      // x runs from -loopWidth → 0 (track moves right → exit right / enter left)
+      let x = 0;
+      let loopWidth = 0;
+      let rafId = 0;
+      let lastTs = 0;
+      let paused = false;
+      const speedForViewport = () => {
+        const w = window.innerWidth || 1200;
+        if (w <= 560) return 40;
+        if (w <= 980) return 50;
+        return 60;
+      };
+      let speed = speedForViewport();
+
+      const apply = () => {
+        specialtyTrack.style.transform = `translate3d(${x}px, 0, 0)`;
+      };
+
       const measure = () => {
-        // Exact width of ONE group (incl. padding). Using % caused a 5–6 card jump on loop.
         const width = group.getBoundingClientRect().width;
-        if (width > 0) {
-          specialtyTrack.style.setProperty("--marquee-distance", `${Math.round(width * 100) / 100}px`);
+        if (width > 1) {
+          const prev = loopWidth;
+          loopWidth = width;
+          if (prev < 1) {
+            x = -loopWidth;
+          } else {
+            // Preserve visual progress across remasure
+            const progress = prev > 0 ? (x + prev) / prev : 0;
+            x = progress * loopWidth - loopWidth;
+          }
+          if (x > 0) x -= loopWidth;
+          if (x < -loopWidth) x += loopWidth;
+          apply();
         }
       };
 
-      measure();
-      // Re-measure after images/fonts settle and on resize
-      const imgs = [...group.querySelectorAll("img")];
-      let pending = imgs.filter((img) => !img.complete).length;
-      const onReady = () => {
-        measure();
+      const tick = (ts) => {
+        rafId = requestAnimationFrame(tick);
+        if (paused || reduceMotion || document.hidden || loopWidth < 1) {
+          lastTs = ts;
+          return;
+        }
+        if (!lastTs) lastTs = ts;
+        const dt = Math.min(48, ts - lastTs);
+        lastTs = ts;
+        x += (speed * dt) / 1000;
+        // Seamlessly wrap: visual of 0 equals visual of -loopWidth (duplicate group)
+        while (x >= 0) x -= loopWidth;
+        apply();
       };
+
+      const start = () => {
+        if (reduceMotion) {
+          specialtyTrack.style.transform = "none";
+          specialtyRoot.style.overflowX = "auto";
+          return;
+        }
+        cancelAnimationFrame(rafId);
+        lastTs = 0;
+        rafId = requestAnimationFrame(tick);
+      };
+
+      const pause = () => {
+        paused = true;
+      };
+      const resume = () => {
+        paused = false;
+        lastTs = 0;
+      };
+
+      specialtyRoot.addEventListener("pointerenter", pause);
+      specialtyRoot.addEventListener("pointerleave", resume);
+      specialtyRoot.addEventListener("pointerdown", pause);
+      specialtyRoot.addEventListener("pointerup", resume);
+      specialtyRoot.addEventListener("pointercancel", resume);
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden) pause();
+        else resume();
+      });
+
+      const imgs = [...group.querySelectorAll("img")];
+      const afterPaint = () => {
+        measure();
+        start();
+      };
+      let pending = imgs.filter((img) => !img.complete).length;
       if (pending === 0) {
-        requestAnimationFrame(onReady);
+        requestAnimationFrame(() => requestAnimationFrame(afterPaint));
       } else {
         imgs.forEach((img) => {
           if (img.complete) return;
-          img.addEventListener("load", () => {
+          const done = () => {
             pending -= 1;
-            if (pending <= 0) onReady();
-          }, { once: true });
-          img.addEventListener("error", () => {
-            pending -= 1;
-            if (pending <= 0) onReady();
-          }, { once: true });
+            if (pending <= 0) afterPaint();
+          };
+          img.addEventListener("load", done, { once: true });
+          img.addEventListener("error", done, { once: true });
         });
+        // Fallback if some loads stall
+        window.setTimeout(afterPaint, 1200);
       }
 
       let resizeTimer = 0;
@@ -87,21 +157,16 @@
         "resize",
         () => {
           window.clearTimeout(resizeTimer);
-          resizeTimer = window.setTimeout(measure, 120);
+          resizeTimer = window.setTimeout(() => {
+            speed = speedForViewport();
+            measure();
+          }, 120);
         },
         { passive: true }
       );
-
       if ("ResizeObserver" in window) {
         const ro = new ResizeObserver(() => measure());
         ro.observe(group);
-      }
-
-      // Prefer reduced motion: stop animation, allow native horizontal scroll
-      if (reduceMotion && specialtyRoot) {
-        specialtyTrack.style.animation = "none";
-        specialtyTrack.style.transform = "none";
-        specialtyRoot.style.overflowX = "auto";
       }
     }
   }
@@ -349,16 +414,7 @@
     kick();
   }
 
-  /* —— Marquee: pause while interacting (desktop hover + mobile touch) —— */
-  document.querySelectorAll("[data-marquee]").forEach((root) => {
-    const pause = () => root.classList.add("is-paused");
-    const resume = () => root.classList.remove("is-paused");
-    root.addEventListener("pointerenter", pause);
-    root.addEventListener("pointerleave", resume);
-    root.addEventListener("pointerdown", pause);
-    root.addEventListener("pointerup", resume);
-    root.addEventListener("pointercancel", resume);
-  });
+  /* Marquee pause is handled inside the specialty rAF loop above */
 
   /* —— 3D tilt (fine pointer) + tap pop (touch) —— */
   if (!reduceMotion) {
