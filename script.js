@@ -410,37 +410,6 @@
 
   /* Marquee pause is handled inside the specialty rAF loop above */
 
-  /* —— Soft palm background: enter from left —— */
-  const experiencePalm = document.getElementById("experiencePalm");
-  const experienceSection = document.getElementById("experience");
-  if (experiencePalm && experienceSection) {
-    const revealPalm = () => experiencePalm.classList.add("is-in");
-    const isTouch = window.matchMedia("(hover: none), (pointer: coarse)").matches;
-    if (reduceMotion || isTouch) {
-      revealPalm();
-    } else if ("IntersectionObserver" in window) {
-      const palmIo = new IntersectionObserver(
-        (entries) => {
-          entries.forEach((entry) => {
-            if (entry.isIntersecting) {
-              revealPalm();
-              palmIo.disconnect();
-            }
-          });
-        },
-        { threshold: 0.08, rootMargin: "100px 0px 100px 0px" }
-      );
-      palmIo.observe(experienceSection);
-      requestAnimationFrame(() => {
-        const rect = experienceSection.getBoundingClientRect();
-        if (rect.top < window.innerHeight * 0.98 && rect.bottom > 20) revealPalm();
-      });
-      setTimeout(revealPalm, 2200);
-    } else {
-      revealPalm();
-    }
-  }
-
   /* —— 3D tilt (fine pointer) + tap pop (touch) —— */
   if (!reduceMotion) {
     document.querySelectorAll(".tilt-3d").forEach((el) => {

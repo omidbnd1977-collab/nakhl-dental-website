@@ -651,10 +651,9 @@ h1, h2, h3 {
 .experience {
   position: relative;
   padding: clamp(4rem, 8vw, 5.5rem) 0 3.5rem;
-  overflow: visible;
+  overflow: hidden;
   color: var(--ink);
   background:
-    radial-gradient(ellipse at 12% 40%, rgba(120, 170, 100, 0.12), transparent 46%),
     radial-gradient(ellipse at 70% 20%, rgba(184, 217, 220, 0.28), transparent 42%),
     linear-gradient(160deg, #e9e4dc 0%, #f5f1eb 45%, #e4ecec 100%);
 }
@@ -707,91 +706,6 @@ h1, h2, h3 {
   min-height: 360px;
   perspective: 1100px;
   overflow: visible;
-}
-
-/* Complete real-green palm fronds — enter fully from left */
-.experience-palm-bg {
-  position: absolute;
-  z-index: 4;
-  left: 0;
-  top: 0;
-  width: min(54vw, 580px);
-  height: auto;
-  pointer-events: none;
-  transform: translate3d(-100%, 4%, 0);
-  opacity: 0;
-  transition:
-    transform 1.7s cubic-bezier(0.16, 1, 0.3, 1),
-    opacity 1.05s ease;
-}
-.experience-palm-bg.is-in {
-  transform: translate3d(0, 0, 0);
-  opacity: 1;
-}
-.experience-palm-sway {
-  position: relative;
-  width: 100%;
-  min-height: 460px;
-  transform-origin: 10% 70%;
-  animation: palmBgBreeze 8.5s ease-in-out infinite;
-  animation-play-state: paused;
-  will-change: transform;
-}
-.experience-palm-bg.is-in .experience-palm-sway {
-  animation-play-state: running;
-}
-.palm-bg-back,
-.palm-bg-front {
-  position: absolute;
-  left: 0;
-  display: block;
-  height: auto;
-  max-width: none;
-  user-select: none;
-  -webkit-user-drag: none;
-}
-/* Back branch — real green, clearly visible */
-.palm-bg-back {
-  top: 0;
-  width: 100%;
-  z-index: 1;
-  opacity: 0.82;
-  transform: rotate(14deg) translate3d(-4%, 0, 0);
-  filter: drop-shadow(8px 14px 18px rgba(20, 50, 25, 0.25));
-}
-/* Front branch — complete frond, natural green */
-.palm-bg-front {
-  top: 12%;
-  width: 104%;
-  z-index: 2;
-  opacity: 0.95;
-  transform: rotate(-6deg) translate3d(0, 2%, 0);
-  filter: drop-shadow(10px 16px 22px rgba(20, 50, 25, 0.28));
-}
-/* Continuation frond — extends into the cut-off / lower-left area */
-.palm-bg-extend {
-  position: absolute;
-  left: -6%;
-  top: 28%;
-  z-index: 3;
-  width: 88%;
-  height: auto;
-  opacity: 0.88;
-  transform: rotate(-22deg) translate3d(-2%, 8%, 0);
-  transform-origin: 20% 30%;
-  filter: drop-shadow(8px 14px 18px rgba(20, 50, 25, 0.22));
-  user-select: none;
-  -webkit-user-drag: none;
-}
-@keyframes palmBgBreeze {
-  0%, 100% { transform: rotate(-1.2deg) translate3d(0, 0, 0); }
-  35% { transform: rotate(1.8deg) translate3d(7px, -3px, 0); }
-  70% { transform: rotate(-1.6deg) translate3d(-4px, 2px, 0); }
-}
-
-.experience-copy {
-  position: relative;
-  z-index: 5;
 }
 
 .experience-main { margin: 0; }
@@ -909,16 +823,6 @@ h1, h2, h3 {
   width: 100%;
   height: clamp(64px, 8vw, 108px);
   display: block;
-}
-.footer-palm {
-  position: absolute;
-  inset-inline-start: -0.5rem;
-  top: 3.5rem;
-  z-index: 1;
-  opacity: 0.55;
-  pointer-events: none;
-  filter: blur(0.2px) drop-shadow(0 10px 20px rgba(0, 0, 0, 0.35));
-  transform: rotate(-8deg);
 }
 .footer-grid {
   position: relative;
@@ -1285,37 +1189,9 @@ h1, h2, h3 {
 
   .experience {
     padding: 3rem 0 2.4rem;
-    overflow: visible;
   }
   .experience-grid { grid-template-columns: 1fr; gap: 1.5rem; }
-  .experience-visual { order: -1; min-height: 0; overflow: visible; }
-  .experience-palm-bg {
-    width: min(92vw, 360px);
-    left: 0;
-    top: 0;
-    z-index: 5;
-  }
-  .experience-palm-bg.is-in {
-    transform: translate3d(0, 0, 0);
-    opacity: 1;
-  }
-  .experience-palm-sway { min-height: 320px; }
-  .palm-bg-back {
-    opacity: 0.8;
-    width: 100%;
-    transform: rotate(12deg) translate3d(-2%, 0, 0);
-  }
-  .palm-bg-front {
-    opacity: 0.92;
-    top: 10%;
-    width: 104%;
-  }
-  .palm-bg-extend {
-    opacity: 0.85;
-    top: 24%;
-    width: 90%;
-    transform: rotate(-20deg) translate3d(-2%, 6%, 0);
-  }
+  .experience-visual { order: -1; min-height: 0; }
   .experience-main img { height: min(52vw, 280px); }
   .experience-round {
     inset-inline-start: auto;
@@ -1963,7 +1839,6 @@ h1, h2, h3 {
   .footer-social { justify-content: flex-start; }
   .f-soc { width: 44px; height: 44px; }
   .footer-heading { margin-bottom: 0.85rem; }
-  .footer-palm { display: none; }
   .footer-tooth { width: min(68vw, 210px); }
   .footer-qeshm {
     white-space: normal;
@@ -1988,10 +1863,4 @@ h1, h2, h3 {
   .marquee[data-marquee] { overflow-x: auto; }
   .footer-tooth,
   .footer-orbit { animation: none !important; }
-  .experience-palm-bg {
-    opacity: 0.75;
-    transform: translate3d(-2%, 0, 0);
-    transition: none;
-  }
-  .experience-palm-sway { animation: none !important; }
 }
