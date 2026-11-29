@@ -704,6 +704,57 @@ h1, h2, h3 {
 .experience-visual {
   position: relative;
   min-height: 360px;
+  perspective: 1100px;
+}
+
+/* Palm frond: enters from physical left, wind sway + 3D depth */
+.experience-palm {
+  position: absolute;
+  z-index: 4;
+  left: -12%;
+  top: -8%;
+  width: min(42%, 230px);
+  pointer-events: none;
+  transform: translate3d(-120%, 8%, 0) rotate(-18deg);
+  opacity: 0;
+  filter: drop-shadow(12px 18px 22px rgba(11, 31, 51, 0.28));
+  transition: transform 1.15s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.9s ease;
+}
+.experience-palm.is-in {
+  transform: translate3d(0, 0, 40px) rotate(-6deg);
+  opacity: 0.92;
+}
+.experience-palm-sway {
+  transform-origin: 70% 8%;
+  transform-style: preserve-3d;
+  animation: palmWind 4.8s ease-in-out infinite;
+}
+.experience-palm.is-in .experience-palm-sway {
+  animation-play-state: running;
+}
+.experience-palm img {
+  display: block;
+  width: 100%;
+  height: auto;
+  transform: translateZ(24px);
+}
+.experience-palm-glow {
+  position: absolute;
+  inset: 18% 20% 10% 10%;
+  border-radius: 40%;
+  background: radial-gradient(circle, rgba(126, 200, 160, 0.28), transparent 70%);
+  filter: blur(10px);
+  transform: translateZ(8px);
+  animation: palmGlow 4.8s ease-in-out infinite;
+}
+@keyframes palmWind {
+  0%, 100% { transform: rotateZ(-2deg) rotateY(8deg) rotateX(2deg); }
+  35% { transform: rotateZ(4deg) rotateY(-6deg) rotateX(-3deg); }
+  70% { transform: rotateZ(-5deg) rotateY(10deg) rotateX(4deg); }
+}
+@keyframes palmGlow {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 0.85; }
 }
 
 .experience-main { margin: 0; }
@@ -1200,6 +1251,11 @@ h1, h2, h3 {
   }
   .experience-grid { grid-template-columns: 1fr; gap: 1.5rem; }
   .experience-visual { order: -1; min-height: 0; }
+  .experience-palm {
+    left: -6%;
+    top: -4%;
+    width: min(38%, 160px);
+  }
   .experience-main img { height: min(52vw, 280px); }
   .experience-round {
     inset-inline-start: auto;
@@ -1856,4 +1912,11 @@ h1, h2, h3 {
   .marquee[data-marquee] { overflow-x: auto; }
   .footer-tooth,
   .footer-orbit { animation: none !important; }
+  .experience-palm {
+    opacity: 0.85;
+    transform: none;
+    transition: none;
+  }
+  .experience-palm-sway,
+  .experience-palm-glow { animation: none !important; }
 }

@@ -410,6 +410,30 @@
 
   /* Marquee pause is handled inside the specialty rAF loop above */
 
+  /* —— Experience palm: enter from left + wind sway —— */
+  const experiencePalm = document.getElementById("experiencePalm");
+  const experienceSection = document.getElementById("experience");
+  if (experiencePalm && experienceSection) {
+    if (reduceMotion) {
+      experiencePalm.classList.add("is-in");
+    } else if ("IntersectionObserver" in window) {
+      const palmIo = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              experiencePalm.classList.add("is-in");
+              palmIo.disconnect();
+            }
+          });
+        },
+        { threshold: 0.28, rootMargin: "0px 0px -8% 0px" }
+      );
+      palmIo.observe(experienceSection);
+    } else {
+      experiencePalm.classList.add("is-in");
+    }
+  }
+
   /* —— 3D tilt (fine pointer) + tap pop (touch) —— */
   if (!reduceMotion) {
     document.querySelectorAll(".tilt-3d").forEach((el) => {
