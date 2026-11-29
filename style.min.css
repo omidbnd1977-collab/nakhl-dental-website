@@ -1152,7 +1152,7 @@ h1, h2, h3 {
 
   .hero-scroll { height: 220vh; }
   .hero-pin { min-height: 100svh; }
-  /* Mobile-only: brand logo on facade — until front gate opens (JS toggles) */
+  /* Mobile-only: logo locked to first-frame facade; JS scales with camera */
   .hero-sign {
     display: block;
     position: absolute;
@@ -1165,7 +1165,9 @@ h1, h2, h3 {
     border: 0;
     background: transparent;
     box-shadow: none;
-    transform: translateX(-50%);
+    transform: translate(-50%, 0) scale(1);
+    transform-origin: center top;
+    will-change: transform, opacity;
     pointer-events: none;
     filter: drop-shadow(0 2px 4px rgba(20, 35, 30, 0.28));
     opacity: 0;
