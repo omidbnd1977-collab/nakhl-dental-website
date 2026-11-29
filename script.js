@@ -269,50 +269,12 @@
       return -1;
     };
 
-    /* Facade logo: locked to first-frame pose, zooms with camera until gate opens */
+    /* Facade logo: fixed on first-frame spot — no scroll motion; hide after gate opens */
     const HERO_SIGN_LAST_FRAME = 29; // 0-based → visible on f-001 … f-030
-    /* [frameIndex, scale, translateY%] — tracked from upper-facade motion */
-    const SIGN_MOTION = [
-      [0, 1, 0],
-      [4, 1.03, -1.41],
-      [9, 1.08, -3.74],
-      [14, 1.134, -6.32],
-      [17, 1.17, -7.99],
-      [20, 1.198, -9.31],
-      [24, 1.236, -11.1],
-      [29, 1.285, -13.41],
-    ];
-
-    const signMotionAt = (index) => {
-      const i = Math.max(0, Math.min(index, HERO_SIGN_LAST_FRAME));
-      let a = SIGN_MOTION[0];
-      let b = SIGN_MOTION[SIGN_MOTION.length - 1];
-      for (let k = 0; k < SIGN_MOTION.length - 1; k++) {
-        if (i >= SIGN_MOTION[k][0] && i <= SIGN_MOTION[k + 1][0]) {
-          a = SIGN_MOTION[k];
-          b = SIGN_MOTION[k + 1];
-          break;
-        }
-      }
-      const span = Math.max(1, b[0] - a[0]);
-      const t = (i - a[0]) / span;
-      return {
-        scale: a[1] + (b[1] - a[1]) * t,
-        ty: a[2] + (b[2] - a[2]) * t,
-      };
-    };
 
     const syncHeroSign = (index) => {
       if (!heroSign) return;
-      const on = index <= HERO_SIGN_LAST_FRAME;
-      heroSign.classList.toggle("is-frame0", on);
-      if (!on) {
-        heroSign.style.transform = "";
-        return;
-      }
-      const { scale, ty } = signMotionAt(index);
-      heroSign.style.transform =
-        `translate(-50%, ${ty.toFixed(2)}%) scale(${scale.toFixed(4)})`;
+      heroSign.classList.toggle("is-frame0", index <= HERO_SIGN_LAST_FRAME);
     };
 
     const paint = (index) => {
