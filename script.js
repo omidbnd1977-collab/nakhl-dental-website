@@ -414,23 +414,30 @@
   const experiencePalm = document.getElementById("experiencePalm");
   const experienceSection = document.getElementById("experience");
   if (experiencePalm && experienceSection) {
+    const revealPalm = () => experiencePalm.classList.add("is-in");
     if (reduceMotion) {
-      experiencePalm.classList.add("is-in");
+      revealPalm();
     } else if ("IntersectionObserver" in window) {
       const palmIo = new IntersectionObserver(
         (entries) => {
           entries.forEach((entry) => {
             if (entry.isIntersecting) {
-              experiencePalm.classList.add("is-in");
+              revealPalm();
               palmIo.disconnect();
             }
           });
         },
-        { threshold: 0.28, rootMargin: "0px 0px -8% 0px" }
+        { threshold: 0.05, rootMargin: "80px 0px 80px 0px" }
       );
       palmIo.observe(experienceSection);
+      // Failsafe: if already near section / IO misses, still show
+      requestAnimationFrame(() => {
+        const rect = experienceSection.getBoundingClientRect();
+        if (rect.top < window.innerHeight * 0.95 && rect.bottom > 40) revealPalm();
+      });
+      setTimeout(revealPalm, 3500);
     } else {
-      experiencePalm.classList.add("is-in");
+      revealPalm();
     }
   }
 

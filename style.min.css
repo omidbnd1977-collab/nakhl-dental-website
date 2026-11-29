@@ -707,23 +707,23 @@ h1, h2, h3 {
   perspective: 1100px;
 }
 
-/* Professional palm cluster: 3 overlapping fronds enter from left */
+/* Professional palm cluster: 3 overlapping fronds from left into photo */
 .experience-palm {
   position: absolute;
-  z-index: 6;
-  left: 0;
-  top: 4%;
-  width: clamp(220px, 38vw, 420px);
-  height: clamp(260px, 48vw, 520px);
+  z-index: 8;
+  left: -2%;
+  top: 0;
+  width: clamp(260px, 44vw, 480px);
+  height: clamp(300px, 56vw, 560px);
   pointer-events: none;
-  transform: translate3d(-112%, 0, 0);
+  transform: translate3d(-70%, 0, 0);
   opacity: 0;
   transition:
-    transform 1.55s cubic-bezier(0.16, 1, 0.3, 1),
-    opacity 1s ease;
+    transform 1.4s cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 0.85s ease;
 }
 .experience-palm.is-in {
-  transform: translate3d(clamp(-18px, -1.2vw, 0), 0, 0);
+  transform: translate3d(0, 0, 0);
   opacity: 1;
 }
 .experience-palm-cluster {
@@ -735,7 +735,7 @@ h1, h2, h3 {
   position: absolute;
   left: 0;
   display: block;
-  transform-origin: 0% 70%;
+  transform-origin: 5% 55%;
   will-change: transform;
   animation-play-state: paused;
   animation-timing-function: ease-in-out;
@@ -748,63 +748,62 @@ h1, h2, h3 {
   display: block;
   width: 100%;
   height: auto;
-  filter: drop-shadow(8px 14px 18px rgba(18, 40, 22, 0.28));
+  filter: drop-shadow(10px 16px 20px rgba(18, 40, 22, 0.32));
   user-select: none;
   -webkit-user-drag: none;
 }
 
-/* Back: darker, higher, tip slightly up into the photo */
+/* Back leaf — higher, tip up into photo */
 .palm-frond--back {
-  top: 2%;
-  width: 92%;
+  top: -2%;
+  width: 96%;
   z-index: 1;
-  opacity: 0.72;
-  transform: rotate(16deg) translate3d(-6%, -2%, 0);
+  opacity: 0.78;
+  transform: rotate(22deg) translate3d(-2%, -4%, 0);
   animation-name: palmSwayBack;
   animation-duration: 8.2s;
-  filter: blur(0.2px);
 }
 .palm-frond--back img {
-  filter: drop-shadow(6px 12px 16px rgba(18, 40, 22, 0.22)) saturate(0.92);
+  filter: drop-shadow(8px 12px 16px rgba(18, 40, 22, 0.24)) saturate(0.9) brightness(0.92);
 }
 
-/* Mid: hero frond, almost horizontal into the clinic image */
+/* Mid leaf — main horizontal entry */
 .palm-frond--mid {
-  top: 16%;
-  width: 100%;
+  top: 14%;
+  width: 108%;
   z-index: 2;
-  opacity: 0.96;
-  transform: rotate(-2deg) translate3d(0, 0, 0);
+  opacity: 1;
+  transform: rotate(2deg) translate3d(2%, 0, 0);
   animation-name: palmSwayMid;
   animation-duration: 6.8s;
 }
 
-/* Front: lighter, lower, overlapping mid with open fan */
+/* Front leaf — lower fan, clear overlap */
 .palm-frond--front {
-  top: 28%;
-  width: 88%;
+  top: 30%;
+  width: 94%;
   z-index: 3;
-  opacity: 0.9;
-  transform: rotate(-18deg) translate3d(-4%, 6%, 0);
+  opacity: 0.94;
+  transform: rotate(-20deg) translate3d(-2%, 8%, 0);
   animation-name: palmSwayFront;
   animation-duration: 7.4s;
   animation-delay: -1.2s;
 }
 
 @keyframes palmSwayBack {
-  0%, 100% { transform: rotate(16deg) translate3d(-6%, -2%, 0); }
-  40% { transform: rotate(19deg) translate3d(-3%, -4%, 0); }
-  70% { transform: rotate(14deg) translate3d(-7%, -1%, 0); }
+  0%, 100% { transform: rotate(22deg) translate3d(-2%, -4%, 0); }
+  40% { transform: rotate(26deg) translate3d(1%, -6%, 0); }
+  70% { transform: rotate(19deg) translate3d(-4%, -2%, 0); }
 }
 @keyframes palmSwayMid {
-  0%, 100% { transform: rotate(-2deg) translate3d(0, 0, 0); }
-  35% { transform: rotate(1.5deg) translate3d(5px, -3px, 0); }
-  65% { transform: rotate(-4deg) translate3d(-3px, 2px, 0); }
+  0%, 100% { transform: rotate(2deg) translate3d(2%, 0, 0); }
+  35% { transform: rotate(5deg) translate3d(8px, -4px, 0); }
+  65% { transform: rotate(-1deg) translate3d(-2px, 3px, 0); }
 }
 @keyframes palmSwayFront {
-  0%, 100% { transform: rotate(-18deg) translate3d(-4%, 6%, 0); }
-  30% { transform: rotate(-14deg) translate3d(-1%, 4%, 0); }
-  62% { transform: rotate(-21deg) translate3d(-6%, 8%, 0); }
+  0%, 100% { transform: rotate(-20deg) translate3d(-2%, 8%, 0); }
+  30% { transform: rotate(-15deg) translate3d(2%, 5%, 0); }
+  62% { transform: rotate(-24deg) translate3d(-5%, 10%, 0); }
 }
 
 .experience-main { margin: 0; }
@@ -1302,17 +1301,14 @@ h1, h2, h3 {
   .experience-grid { grid-template-columns: 1fr; gap: 1.5rem; }
   .experience-visual { order: -1; min-height: 0; }
   .experience-palm {
-    left: 0;
-    top: 0;
-    width: clamp(160px, 52vw, 260px);
-    height: clamp(200px, 58vw, 340px);
+    left: -4%;
+    top: -2%;
+    width: clamp(180px, 62vw, 300px);
+    height: clamp(220px, 70vw, 380px);
   }
-  .experience-palm.is-in {
-    transform: translate3d(-10px, 0, 0);
-  }
-  .palm-frond--back { top: 0; transform: rotate(14deg) translate3d(-8%, 0, 0); }
-  .palm-frond--mid { top: 14%; }
-  .palm-frond--front { top: 26%; transform: rotate(-16deg) translate3d(-6%, 4%, 0); }
+  .palm-frond--back { top: -4%; width: 98%; transform: rotate(18deg) translate3d(-4%, -2%, 0); }
+  .palm-frond--mid { top: 12%; width: 110%; }
+  .palm-frond--front { top: 28%; width: 96%; transform: rotate(-18deg) translate3d(-4%, 6%, 0); }
   .experience-main img { height: min(52vw, 280px); }
   .experience-round {
     inset-inline-start: auto;
