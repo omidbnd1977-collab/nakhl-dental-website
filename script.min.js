@@ -2,6 +2,7 @@
   "use strict";
 
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
 
   /* —— Landing mobile nav —— */
   const landingNav = document.getElementById("landingNav");
@@ -28,6 +29,42 @@
     });
     window.addEventListener("keydown", (e) => {
       if (e.key === "Escape") close();
+    });
+  }
+
+  /* —— Specialty marquee: duplicate group for seamless L→R loop —— */
+  const specialtyTrack = document.getElementById("specialtyTrack");
+  if (specialtyTrack) {
+    const group = specialtyTrack.querySelector(".marquee-group");
+    if (group) {
+      const clone = group.cloneNode(true);
+      clone.setAttribute("aria-hidden", "true");
+      clone.querySelectorAll("a").forEach((a) => a.setAttribute("tabindex", "-1"));
+      clone.querySelectorAll("[id]").forEach((node) => {
+        const oldId = node.id;
+        const nextId = `${oldId}-b`;
+        node.id = nextId;
+        clone.querySelectorAll(`[fill="url(#${oldId})"]`).forEach((el) => {
+          el.setAttribute("fill", `url(#${nextId})`);
+        });
+      });
+      specialtyTrack.appendChild(clone);
+    }
+  }
+
+  /* —— 3D hover on landing nav links —— */
+  if (!reduceMotion && finePointer) {
+    document.querySelectorAll(".nav-3d").forEach((el) => {
+      el.addEventListener("pointermove", (event) => {
+        const rect = el.getBoundingClientRect();
+        const x = (event.clientX - rect.left) / rect.width - 0.5;
+        const y = (event.clientY - rect.top) / rect.height - 0.5;
+        el.style.transform =
+          `translateZ(22px) rotateX(${(-y * 14).toFixed(2)}deg) rotateY(${(x * 16).toFixed(2)}deg)`;
+      });
+      el.addEventListener("pointerleave", () => {
+        el.style.transform = "";
+      });
     });
   }
 
@@ -102,7 +139,7 @@
         dx = 0;
         dy = (ch - dh) / 2;
       }
-      ctx.fillStyle = "#0a192f";
+      ctx.fillStyle = "#0f1c22";
       ctx.fillRect(0, 0, cw, ch);
       ctx.drawImage(img, dx, dy, dw, dh);
     };
@@ -258,272 +295,51 @@
     kick();
   }
 
-  /* —— Post-hero 3D tooth scene (does not touch video hero) —— */
-  const toothScene = document.getElementById("lvToothScene");
-  const toothStage = toothScene?.querySelector(".lv-tooth-scene");
-  if (toothScene && toothStage && !reduceMotion && toothScene.hasAttribute("data-tilt")) {
-    const max = 14;
-    let rafId = 0;
-    const apply = (nx, ny) => {
-      rafId = 0;
-      toothStage.style.transform = `rotateY(${nx * max}deg) rotateX(${-ny * max}deg)`;
-    };
-    const onMove = (event) => {
-      const rect = toothScene.getBoundingClientRect();
-      const cx = rect.left + rect.width * 0.5;
-      const cy = rect.top + rect.height * 0.5;
-      const nx = (event.clientX - cx) / (rect.width * 0.5);
-      const ny = (event.clientY - cy) / (rect.height * 0.5);
-      const clampedX = Math.max(-1, Math.min(1, nx));
-      const clampedY = Math.max(-1, Math.min(1, ny));
-      if (!rafId) rafId = requestAnimationFrame(() => apply(clampedX, clampedY));
-    };
-    const reset = () => {
-      toothStage.style.transform = "";
-    };
-    toothScene.addEventListener("pointermove", onMove, { passive: true });
-    toothScene.addEventListener("pointerleave", reset, { passive: true });
-  }
+  /* —— Marquee: pause while interacting (desktop hover + mobile touch) —— */
+  document.querySelectorAll("[data-marquee]").forEach((root) => {
+    const pause = () => root.classList.add("is-paused");
+    const resume = () => root.classList.remove("is-paused");
+    root.addEventListener("pointerenter", pause);
+    root.addEventListener("pointerleave", resume);
+    root.addEventListener("pointerdown", pause);
+    root.addEventListener("pointerup", resume);
+    root.addEventListener("pointercancel", resume);
+  });
 
-  /* —— Services carousel: enter from left, exit to right —— */
-  const svcCarousel = document.getElementById("svcCarousel");
-  const svcTrack = document.getElementById("svcTrack");
-  const svcViewport = document.getElementById("svcViewport");
-  const svcPrev = document.getElementById("svcPrev");
-  const svcNext = document.getElementById("svcNext");
-  const svcDots = document.getElementById("svcDots");
+  /* —— 3D tilt (fine pointer) + tap pop (touch) —— */
+  if (!reduceMotion) {
+    document.querySelectorAll(".tilt-3d").forEach((el) => {
+      if (el.closest(".hero-pin")) return;
+      const strength = Number(el.dataset.tiltStrength || 8);
+      const max = Math.min(Math.max(strength, 4), 18);
+      const pop = el.classList.contains("spec-item") ? 28 : 12;
+      const reset = () => {
+        el.classList.remove("is-tilting", "is-active");
+        el.style.transform = "";
+      };
 
-  if (svcCarousel && svcTrack && svcViewport) {
-    const slides = [...svcTrack.querySelectorAll(".lv-svc-slide")];
-    const total = slides.length;
-    const EXIT_MS = reduceMotion ? 0 : 520;
-    const ENTER_MS = reduceMotion ? 0 : 680;
-    const AUTO_MS = 3200;
-    let index = 0;
-    let visible = 1;
-    let busy = false;
-    let timer = 0;
-    let inView = true;
-    let userPaused = false;
-    let pointerStartX = 0;
-    let pointerDelta = 0;
-    let pointerActive = false;
-
-    const wait = (ms) => new Promise((resolve) => window.setTimeout(resolve, ms));
-
-    const readVisible = () => {
-      const raw = getComputedStyle(svcCarousel).getPropertyValue("--svc-visible").trim();
-      const n = Number.parseInt(raw, 10);
-      return Number.isFinite(n) && n > 0 ? n : 1;
-    };
-
-    const pageCount = () => Math.max(1, total - visible + 1);
-
-    const stepPx = () => {
-      const slide = slides[0];
-      if (!slide) return 0;
-      const gap = Number.parseFloat(getComputedStyle(svcTrack).gap) || 0;
-      return slide.getBoundingClientRect().width + gap;
-    };
-
-    const restingX = (i = index) => -i * stepPx();
-
-    const setX = (x, instant) => {
-      if (instant) svcTrack.classList.add("is-instant");
-      else svcTrack.classList.remove("is-instant");
-      svcTrack.style.transform = `translate3d(${x}px, 0, 0)`;
-      if (instant) {
-        void svcTrack.offsetWidth;
-        svcTrack.classList.remove("is-instant");
-      }
-    };
-
-    const syncDots = () => {
-      if (!svcDots) return;
-      const pages = pageCount();
-      svcDots.innerHTML = "";
-      for (let i = 0; i < pages; i++) {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "lv-svc-dot" + (i === index ? " is-active" : "");
-        btn.setAttribute("role", "tab");
-        btn.setAttribute("aria-label", `اسلاید ${i + 1}`);
-        btn.setAttribute("aria-selected", i === index ? "true" : "false");
-        btn.addEventListener("click", () => {
-          void goTo(i, i >= index ? 1 : -1);
+      if (finePointer) {
+        el.addEventListener("pointerenter", () => el.classList.add("is-tilting"));
+        el.addEventListener("pointerleave", reset);
+        el.addEventListener("pointermove", (event) => {
+          const rect = el.getBoundingClientRect();
+          const x = (event.clientX - rect.left) / rect.width;
+          const y = (event.clientY - rect.top) / rect.height;
+          el.style.transform =
+            `perspective(900px) rotateX(${((0.5 - y) * max * 2).toFixed(2)}deg) rotateY(${(((x - 0.5) * max * 2)).toFixed(2)}deg) translateZ(${pop}px)`;
         });
-        svcDots.appendChild(btn);
-      }
-    };
-
-    const wrapIndex = (value) => {
-      const pages = pageCount();
-      return ((value % pages) + pages) % pages;
-    };
-
-    const stopAuto = () => {
-      if (timer) {
-        window.clearTimeout(timer);
-        timer = 0;
-      }
-    };
-
-    const startAuto = () => {
-      stopAuto();
-      if (reduceMotion || userPaused || !inView || document.hidden || pageCount() <= 1 || busy) {
-        return;
-      }
-      timer = window.setTimeout(() => {
-        void goTo(index + 1, 1);
-      }, AUTO_MS);
-    };
-
-    /**
-     * direction > 0 (next): current page exits to the right, next enters from the left
-     * direction < 0 (prev): current exits left, previous enters from the right
-     */
-    const goTo = async (nextIndex, direction = 1) => {
-      const target = wrapIndex(nextIndex);
-      if (busy || target === index) {
-        startAuto();
-        return;
-      }
-      busy = true;
-      stopAuto();
-
-      const width = Math.max(svcViewport.clientWidth, stepPx(), 1);
-      const from = restingX(index);
-      const dir = direction >= 0 ? 1 : -1;
-
-      if (EXIT_MS === 0 && ENTER_MS === 0) {
-        index = target;
-        setX(restingX(index), true);
-        syncDots();
-        busy = false;
-        startAuto();
-        return;
-      }
-
-      // Phase 1 — exit (next: to the right)
-      setX(from + dir * width, false);
-      await wait(EXIT_MS);
-
-      // Phase 2 — park off-screen on the opposite side, then enter (next: from the left)
-      index = target;
-      setX(restingX(index) - dir * width, true);
-      syncDots();
-      await wait(20);
-      setX(restingX(index), false);
-      await wait(ENTER_MS);
-
-      busy = false;
-      startAuto();
-    };
-
-    const next = () => goTo(index + 1, 1);
-    const prev = () => goTo(index - 1, -1);
-
-    const layout = () => {
-      visible = readVisible();
-      const pages = pageCount();
-      if (index > pages - 1) index = pages - 1;
-      setX(restingX(index), true);
-      syncDots();
-      startAuto();
-    };
-
-    if (svcNext) {
-      svcNext.addEventListener("click", () => {
-        void next();
-      });
-    }
-    if (svcPrev) {
-      svcPrev.addEventListener("click", () => {
-        void prev();
-      });
-    }
-
-    svcViewport.addEventListener(
-      "pointerdown",
-      (event) => {
-        if (busy) return;
-        if (event.pointerType === "mouse" && event.button !== 0) return;
-        pointerActive = true;
-        pointerStartX = event.clientX;
-        pointerDelta = 0;
-        userPaused = true;
-        stopAuto();
-        try {
-          svcViewport.setPointerCapture(event.pointerId);
-        } catch (_) {
-          /* ignore */
-        }
-      },
-      { passive: true }
-    );
-    svcViewport.addEventListener(
-      "pointermove",
-      (event) => {
-        if (!pointerActive) return;
-        pointerDelta = event.clientX - pointerStartX;
-      },
-      { passive: true }
-    );
-    const endPointer = () => {
-      if (!pointerActive) return;
-      pointerActive = false;
-      userPaused = false;
-      const threshold = Math.min(72, svcViewport.clientWidth * 0.18);
-      // Swipe right → next (exit right / enter left)
-      if (pointerDelta > threshold) void next();
-      else if (pointerDelta < -threshold) void prev();
-      else startAuto();
-      pointerDelta = 0;
-    };
-    svcViewport.addEventListener("pointerup", endPointer);
-    svcViewport.addEventListener("pointercancel", endPointer);
-
-    // Pause only while keyboard-focus is inside controls (hover no longer kills autoplay)
-    svcCarousel.addEventListener("focusin", () => {
-      userPaused = true;
-      stopAuto();
-    });
-    svcCarousel.addEventListener("focusout", (event) => {
-      if (!svcCarousel.contains(event.relatedTarget)) {
-        userPaused = false;
-        startAuto();
+      } else {
+        // Mobile/touch: press pop + sheen without requiring hover
+        el.addEventListener("pointerdown", () => {
+          el.classList.add("is-active", "is-tilting");
+          el.style.transform =
+            `perspective(900px) rotateX(6deg) rotateY(-5deg) translateZ(${Math.min(pop, 18)}px) scale(1.03)`;
+        });
+        el.addEventListener("pointerup", reset);
+        el.addEventListener("pointercancel", reset);
+        el.addEventListener("pointerleave", reset);
       }
     });
-
-    document.addEventListener("visibilitychange", () => {
-      if (document.hidden) stopAuto();
-      else startAuto();
-    });
-
-    window.addEventListener(
-      "resize",
-      () => {
-        window.clearTimeout(svcCarousel._resizeTimer);
-        svcCarousel._resizeTimer = window.setTimeout(layout, 120);
-      },
-      { passive: true }
-    );
-
-    if ("IntersectionObserver" in window) {
-      const io = new IntersectionObserver(
-        (entries) => {
-          entries.forEach((entry) => {
-            inView = entry.isIntersecting;
-            if (inView) startAuto();
-            else stopAuto();
-          });
-        },
-        { threshold: 0.12, rootMargin: "40px 0px" }
-      );
-      io.observe(svcCarousel);
-    }
-
-    layout();
   }
 
 })();
