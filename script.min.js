@@ -415,7 +415,9 @@
   const experienceSection = document.getElementById("experience");
   if (experiencePalm && experienceSection) {
     const revealPalm = () => experiencePalm.classList.add("is-in");
-    if (reduceMotion) {
+    const isTouch = window.matchMedia("(hover: none), (pointer: coarse)").matches;
+    if (reduceMotion || isTouch) {
+      // Show immediately on phones so leaves are never missed
       revealPalm();
     } else if ("IntersectionObserver" in window) {
       const palmIo = new IntersectionObserver(
@@ -427,15 +429,14 @@
             }
           });
         },
-        { threshold: 0.05, rootMargin: "80px 0px 80px 0px" }
+        { threshold: 0.05, rootMargin: "120px 0px 120px 0px" }
       );
       palmIo.observe(experienceSection);
-      // Failsafe: if already near section / IO misses, still show
       requestAnimationFrame(() => {
         const rect = experienceSection.getBoundingClientRect();
-        if (rect.top < window.innerHeight * 0.95 && rect.bottom > 40) revealPalm();
+        if (rect.top < window.innerHeight * 0.98 && rect.bottom > 20) revealPalm();
       });
-      setTimeout(revealPalm, 3500);
+      setTimeout(revealPalm, 2500);
     } else {
       revealPalm();
     }
