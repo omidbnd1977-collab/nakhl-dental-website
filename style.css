@@ -1628,10 +1628,20 @@ h1, h2, h3 {
   aspect-ratio: 1;
   border-radius: 18px;
   overflow: hidden;
+  background: #e8eef0;
   transform: translateZ(28px);
   box-shadow:
     0 14px 28px rgba(11, 31, 51, 0.16),
     inset 0 0 0 1px rgba(255, 255, 255, 0.45);
+}
+/* <picture> was not filling the square — img height:100% had no definite parent */
+.spec-media > picture,
+.spec-media > img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 .spec-media img {
   width: 100%;
@@ -1643,12 +1653,18 @@ h1, h2, h3 {
   transition: transform 0.55s var(--ease), filter 0.45s;
 }
 .spec-media--art {
-  background: linear-gradient(160deg, #f7f7f7, #ebebeb);
+  background: #111;
 }
 .spec-media--art img {
-  object-fit: contain;
+  object-fit: cover;
   object-position: center;
-  padding: 0.35rem;
+  padding: 0;
+  transform: scale(1.12);
+}
+.marquee .spec-media img {
+  /* slight overscan so landscape photos never leave side gaps */
+  transform: scale(1.04);
+  transform-origin: center;
 }
 .spec-sheen {
   position: absolute;
@@ -1667,8 +1683,13 @@ h1, h2, h3 {
 .spec-item:hover .spec-media img,
 .spec-item.is-active .spec-media img,
 .spec-item.is-tilting .spec-media img {
-  transform: scale(1.1);
+  transform: scale(1.12);
   filter: saturate(1.08) contrast(1.04);
+}
+.marquee .spec-item:hover .spec-media img,
+.marquee .spec-item.is-active .spec-media img,
+.marquee .spec-item.is-tilting .spec-media img {
+  transform: scale(1.14);
 }
 .spec-item:hover .spec-sheen,
 .spec-item.is-active .spec-sheen,
