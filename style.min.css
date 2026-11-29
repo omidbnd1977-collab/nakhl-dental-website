@@ -654,6 +654,7 @@ h1, h2, h3 {
   overflow: hidden;
   color: var(--ink);
   background:
+    radial-gradient(ellipse at 12% 40%, rgba(170, 196, 150, 0.18), transparent 46%),
     radial-gradient(ellipse at 70% 20%, rgba(184, 217, 220, 0.28), transparent 42%),
     linear-gradient(160deg, #e9e4dc 0%, #f5f1eb 45%, #e4ecec 100%);
 }
@@ -708,113 +709,79 @@ h1, h2, h3 {
   overflow: visible;
 }
 
-/* Professional palm cluster: overlapping fronds from left into photo */
-.experience-palm {
+/* Soft-green complete palm fronds — enter from left as atmosphere */
+.experience-palm-bg {
   position: absolute;
-  z-index: 8;
-  left: -18%;
-  top: -10%;
-  width: clamp(220px, 58%, 420px);
-  height: clamp(280px, 92%, 560px);
+  z-index: 4;
+  left: 0;
+  top: 2%;
+  width: min(46vw, 480px);
+  height: auto;
   pointer-events: none;
-  transform: translate3d(-55%, 0, 0);
+  transform: translate3d(-110%, 10%, 0);
   opacity: 0;
   transition:
-    transform 1.4s cubic-bezier(0.16, 1, 0.3, 1),
-    opacity 0.85s ease;
+    transform 1.7s cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 1.05s ease;
 }
-.experience-palm.is-in {
-  transform: translate3d(0, 0, 0);
+.experience-palm-bg.is-in {
+  transform: translate3d(-2%, 0, 0);
   opacity: 1;
 }
-.experience-palm-cluster {
+.experience-palm-sway {
   position: relative;
   width: 100%;
-  height: 100%;
+  min-height: 420px;
+  transform-origin: 5% 80%;
+  animation: palmBgBreeze 8.5s ease-in-out infinite;
+  animation-play-state: paused;
+  will-change: transform;
 }
-.palm-frond {
+.experience-palm-bg.is-in .experience-palm-sway {
+  animation-play-state: running;
+}
+.palm-bg-back,
+.palm-bg-front {
   position: absolute;
   left: 0;
   display: block;
-  transform-origin: 5% 55%;
-  will-change: transform;
-  animation-play-state: paused;
-  animation-timing-function: ease-in-out;
-  animation-iteration-count: infinite;
-}
-.experience-palm.is-in .palm-frond {
-  animation-play-state: running;
-}
-.palm-frond img {
-  display: block;
-  width: 100%;
   height: auto;
-  filter: drop-shadow(10px 16px 20px rgba(18, 40, 22, 0.32));
   user-select: none;
   -webkit-user-drag: none;
 }
-
-/* Mid leaf — main entry */
-.palm-frond--mid {
-  top: 4%;
-  width: 108%;
-  z-index: 2;
-  opacity: 1;
-  transform: rotate(2deg) translate3d(2%, 0, 0);
-  animation-name: palmSwayMid;
-  animation-duration: 6.8s;
+/* Back branch — clearly visible, soft sage */
+.palm-bg-back {
+  top: 0;
+  width: 96%;
+  z-index: 1;
+  opacity: 0.58;
+  transform: rotate(16deg) translate3d(-4%, -2%, 0);
+  filter:
+    saturate(0.62)
+    brightness(1.16)
+    drop-shadow(8px 14px 18px rgba(60, 90, 55, 0.14));
 }
-
-/* Front leaf — lower, overlapping */
-.palm-frond--front {
-  top: 18%;
-  width: 94%;
-  z-index: 3;
-  opacity: 0.94;
-  transform: rotate(-20deg) translate3d(-2%, 8%, 0);
-  animation-name: palmSwayFront;
-  animation-duration: 7.4s;
-  animation-delay: -1.2s;
-}
-
-/* Stem continuation — fills the cut-off / marked bottom-left area */
-.palm-stem {
-  position: absolute;
-  z-index: 4;
-  left: 2%;
-  bottom: -6%;
-  width: clamp(88px, 38%, 160px);
-  transform-origin: 70% 0%;
-  transform: rotate(-28deg) translate3d(0, 0, 0);
-  animation-name: palmSwayStem;
-  animation-duration: 7.8s;
-  animation-play-state: paused;
-  pointer-events: none;
-}
-.experience-palm.is-in .palm-stem {
-  animation-play-state: running;
-}
-.palm-stem-svg {
-  display: block;
+/* Front branch — complete frond over back */
+.palm-bg-front {
+  top: 14%;
   width: 100%;
-  height: auto;
-  filter: drop-shadow(6px 10px 12px rgba(18, 40, 22, 0.28));
+  z-index: 2;
+  opacity: 0.7;
+  transform: rotate(-6deg) translate3d(2%, 4%, 0);
+  filter:
+    saturate(0.7)
+    brightness(1.12)
+    drop-shadow(10px 16px 22px rgba(60, 90, 55, 0.16));
+}
+@keyframes palmBgBreeze {
+  0%, 100% { transform: rotate(-1.2deg) translate3d(0, 0, 0); }
+  35% { transform: rotate(1.8deg) translate3d(7px, -3px, 0); }
+  70% { transform: rotate(-1.6deg) translate3d(-4px, 2px, 0); }
 }
 
-@keyframes palmSwayMid {
-  0%, 100% { transform: rotate(2deg) translate3d(2%, 0, 0); }
-  35% { transform: rotate(5deg) translate3d(8px, -4px, 0); }
-  65% { transform: rotate(-1deg) translate3d(-2px, 3px, 0); }
-}
-@keyframes palmSwayFront {
-  0%, 100% { transform: rotate(-20deg) translate3d(-2%, 8%, 0); }
-  30% { transform: rotate(-15deg) translate3d(2%, 5%, 0); }
-  62% { transform: rotate(-24deg) translate3d(-5%, 10%, 0); }
-}
-@keyframes palmSwayStem {
-  0%, 100% { transform: rotate(-28deg) translate3d(0, 0, 0); }
-  40% { transform: rotate(-24deg) translate3d(3px, -2px, 0); }
-  70% { transform: rotate(-31deg) translate3d(-2px, 3px, 0); }
+.experience-copy {
+  position: relative;
+  z-index: 5;
 }
 
 .experience-main { margin: 0; }
@@ -1308,27 +1275,29 @@ h1, h2, h3 {
 
   .experience {
     padding: 3rem 0 2.4rem;
-    overflow: visible;
+    overflow: hidden;
   }
   .experience-grid { grid-template-columns: 1fr; gap: 1.5rem; }
   .experience-visual { order: -1; min-height: 0; overflow: visible; }
-  .experience-palm {
-    left: -12%;
-    top: -12%;
-    width: clamp(160px, 72%, 280px);
-    height: clamp(230px, 98%, 400px);
-  }
-  .experience-palm.is-in {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
-  .palm-frond--mid { top: 4%; width: 112%; }
-  .palm-frond--front { top: 18%; width: 100%; transform: rotate(-18deg) translate3d(-4%, 6%, 0); }
-  .palm-stem {
+  .experience-palm-bg {
+    width: min(88vw, 320px);
     left: 0;
-    bottom: -4%;
-    width: clamp(72px, 42%, 120px);
-    transform: rotate(-26deg);
+    top: 0;
+    z-index: 5;
+  }
+  .experience-palm-bg.is-in {
+    transform: translate3d(-1%, 0, 0);
+    opacity: 1;
+  }
+  .experience-palm-sway { min-height: 300px; }
+  .palm-bg-back {
+    opacity: 0.55;
+    width: 94%;
+    transform: rotate(14deg) translate3d(-2%, 0, 0);
+  }
+  .palm-bg-front {
+    opacity: 0.66;
+    top: 12%;
   }
   .experience-main img { height: min(52vw, 280px); }
   .experience-round {
@@ -2002,11 +1971,10 @@ h1, h2, h3 {
   .marquee[data-marquee] { overflow-x: auto; }
   .footer-tooth,
   .footer-orbit { animation: none !important; }
-  .experience-palm {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
+  .experience-palm-bg {
+    opacity: 0.75;
+    transform: translate3d(-2%, 0, 0);
     transition: none;
   }
-  .palm-frond,
-  .palm-stem { animation: none !important; }
+  .experience-palm-sway { animation: none !important; }
 }
