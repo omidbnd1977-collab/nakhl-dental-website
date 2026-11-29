@@ -1152,24 +1152,22 @@ h1, h2, h3 {
 
   .hero-scroll { height: 220vh; }
   .hero-pin { min-height: 100svh; }
-  /* Mobile-only: physical clinic sign flush on facade (no card border) */
+  /* Mobile-only: brand logo (transparent) on facade — no board */
   .hero-sign {
     display: block;
     position: absolute;
     z-index: 3;
-    top: 5%;
+    top: 4.2%;
     left: 50%;
-    width: min(64vw, 250px);
-    padding: 0;
+    width: min(78vw, 300px);
     margin: 0;
+    padding: 0;
     border: 0;
-    background: none;
-    border-radius: 0;
+    background: transparent;
     box-shadow: none;
     transform: translateX(-50%);
     pointer-events: none;
-    /* Soft wall contact only — no floating card halo */
-    filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.18)) drop-shadow(0 4px 10px rgba(0, 0, 0, 0.16));
+    filter: drop-shadow(0 2px 4px rgba(20, 35, 30, 0.28));
   }
   .hero-sign picture,
   .hero-sign img {
@@ -1179,10 +1177,7 @@ h1, h2, h3 {
     margin: 0;
     padding: 0;
     border: 0;
-    border-radius: 0;
-    background: none;
-    box-shadow: none;
-    outline: none;
+    background: transparent;
     user-select: none;
     -webkit-user-drag: none;
   }
@@ -1281,8 +1276,8 @@ h1, h2, h3 {
   .hero-actions { flex-direction: column; align-items: stretch; }
   .hero-actions .btn { width: 100%; }
   .hero-sign {
-    top: 4.4%;
-    width: min(70vw, 268px);
+    top: 3.6%;
+    width: min(84vw, 320px);
   }
 }
 
