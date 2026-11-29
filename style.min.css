@@ -1152,7 +1152,7 @@ h1, h2, h3 {
 
   .hero-scroll { height: 220vh; }
   .hero-pin { min-height: 100svh; }
-  /* Mobile-only: brand logo (transparent) on facade — no board */
+  /* Mobile-only: brand logo on facade — visible only on first hero frame */
   .hero-sign {
     display: block;
     position: absolute;
@@ -1168,6 +1168,13 @@ h1, h2, h3 {
     transform: translateX(-50%);
     pointer-events: none;
     filter: drop-shadow(0 2px 4px rgba(20, 35, 30, 0.28));
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.16s ease, visibility 0.16s ease;
+  }
+  .hero-sign.is-frame0 {
+    opacity: 1;
+    visibility: visible;
   }
   .hero-sign picture,
   .hero-sign img {

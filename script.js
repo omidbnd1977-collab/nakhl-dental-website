@@ -188,6 +188,7 @@
   const progressBar = document.getElementById("heroProgressBar");
   const copyPanel = document.querySelector(".hero-copy-panel");
   const pin = document.getElementById("heroPin");
+  const heroSign = document.querySelector(".hero-sign");
 
   if (scrollRoot && (canvas || frameEl)) {
     const FRAME_COUNT = 121;
@@ -268,6 +269,12 @@
       return -1;
     };
 
+    const syncHeroSign = (index) => {
+      /* Mobile facade logo: locked to first frame only */
+      if (!heroSign) return;
+      heroSign.classList.toggle("is-frame0", index <= 0);
+    };
+
     const paint = (index) => {
       const ready = nearestReady(index);
       if (ready < 0) return;
@@ -279,6 +286,7 @@
         frameEl.src = img.src || frameUrl(ready);
         frameEl.hidden = false;
       }
+      syncHeroSign(index);
     };
 
     const pump = () => {
