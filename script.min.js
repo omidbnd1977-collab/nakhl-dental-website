@@ -269,10 +269,12 @@
       return -1;
     };
 
+    /* Keep facade logo until the front gate starts opening (~frame 30) */
+    const HERO_SIGN_LAST_FRAME = 29; // 0-based → visible on f-001 … f-030
+
     const syncHeroSign = (index) => {
-      /* Mobile facade logo: locked to first frame only */
       if (!heroSign) return;
-      heroSign.classList.toggle("is-frame0", index <= 0);
+      heroSign.classList.toggle("is-frame0", index <= HERO_SIGN_LAST_FRAME);
     };
 
     const paint = (index) => {

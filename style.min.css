@@ -1152,7 +1152,7 @@ h1, h2, h3 {
 
   .hero-scroll { height: 220vh; }
   .hero-pin { min-height: 100svh; }
-  /* Mobile-only: brand logo on facade — visible only on first hero frame */
+  /* Mobile-only: brand logo on facade — until front gate opens (JS toggles) */
   .hero-sign {
     display: block;
     position: absolute;
