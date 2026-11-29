@@ -32,143 +32,137 @@
     });
   }
 
-  /* —— Specialty marquee: JS pixel loop (enter left → exit right, no group jump) —— */
+  /* —— Specialty marquee: seamless pixel scroll (exit right / enter left) —— */
   const specialtyTrack = document.getElementById("specialtyTrack");
-  const specialtyRoot = specialtyTrack?.closest("[data-marquee]") || specialtyTrack?.closest(".marquee");
+  const specialtyRoot =
+    document.getElementById("specialtyMarquee") ||
+    specialtyTrack?.closest("[data-marquee]") ||
+    specialtyTrack?.closest(".marquee");
+
   if (specialtyTrack && specialtyRoot) {
-    const group = specialtyTrack.querySelector(".marquee-group");
-    if (group) {
-      specialtyTrack.querySelectorAll(".marquee-group[data-clone]").forEach((node) => node.remove());
+    // Remove previous clones
+    specialtyTrack.querySelectorAll("[data-marquee-clone]").forEach((n) => n.remove());
 
-      const clone = group.cloneNode(true);
-      clone.setAttribute("aria-hidden", "true");
-      clone.setAttribute("data-clone", "1");
-      clone.querySelectorAll("a").forEach((a) => a.setAttribute("tabindex", "-1"));
-      clone.querySelectorAll("img").forEach((img) => {
-        img.removeAttribute("loading");
-        img.decoding = "async";
-      });
-      specialtyTrack.appendChild(clone);
+    const originals = [...specialtyTrack.children].filter((el) =>
+      el.classList.contains("spec-item")
+    );
 
-      // x runs from -loopWidth → 0 (track moves right → exit right / enter left)
-      let x = 0;
-      let loopWidth = 0;
-      let rafId = 0;
-      let lastTs = 0;
-      let paused = false;
-      const speedForViewport = () => {
-        const w = window.innerWidth || 1200;
-        if (w <= 560) return 40;
-        if (w <= 980) return 50;
-        return 60;
-      };
-      let speed = speedForViewport();
+    originals.forEach((item) => {
+      const copy = item.cloneNode(true);
+      copy.setAttribute("data-marquee-clone", "1");
+      copy.setAttribute("aria-hidden", "true");
+      copy.setAttribute("tabindex", "-1");
+      copy.querySelectorAll("a, button").forEach((el) => el.setAttribute("tabindex", "-1"));
+      specialtyTrack.appendChild(copy);
+    });
 
-      const apply = () => {
-        specialtyTrack.style.transform = `translate3d(${x}px, 0, 0)`;
-      };
+    let half = 0;
+    let progress = 0; // 0 .. half
+    let rafId = 0;
+    let lastTs = 0;
+    let holding = false;
 
-      const measure = () => {
-        const width = group.getBoundingClientRect().width;
-        if (width > 1) {
-          const prev = loopWidth;
-          loopWidth = width;
-          if (prev < 1) {
-            x = -loopWidth;
-          } else {
-            // Preserve visual progress across remasure
-            const progress = prev > 0 ? (x + prev) / prev : 0;
-            x = progress * loopWidth - loopWidth;
-          }
-          if (x > 0) x -= loopWidth;
-          if (x < -loopWidth) x += loopWidth;
-          apply();
-        }
-      };
+    const speedForViewport = () => {
+      const w = window.innerWidth || 1200;
+      if (w <= 560) return 44;
+      if (w <= 980) return 55;
+      return 66;
+    };
+    let speed = speedForViewport();
 
-      const tick = (ts) => {
-        rafId = requestAnimationFrame(tick);
-        if (paused || reduceMotion || document.hidden || loopWidth < 1) {
-          lastTs = ts;
-          return;
-        }
-        if (!lastTs) lastTs = ts;
-        const dt = Math.min(48, ts - lastTs);
-        lastTs = ts;
-        x += (speed * dt) / 1000;
-        // Seamlessly wrap: visual of 0 equals visual of -loopWidth (duplicate group)
-        while (x >= 0) x -= loopWidth;
+    const apply = () => {
+      // progress 0 => translateX(-half); progress half => translateX(0)
+      // Moving toward 0 = track moves right = cards exit right, enter from left
+      const x = progress - half;
+      specialtyTrack.style.transform = `translate3d(${x}px, 0, 0)`;
+    };
+
+    const measure = () => {
+      // Distance from first original to first clone (exact loop length, includes gap)
+      const firstClone = specialtyTrack.querySelector("[data-marquee-clone]");
+      if (!firstClone || !originals[0]) return;
+      const nextHalf = firstClone.offsetLeft - originals[0].offsetLeft;
+      if (nextHalf > 1) {
+        if (half > 1) progress = (progress / half) * nextHalf;
+        half = nextHalf;
+        if (progress >= half) progress %= half;
         apply();
-      };
-
-      const start = () => {
-        if (reduceMotion) {
-          specialtyTrack.style.transform = "none";
-          specialtyRoot.style.overflowX = "auto";
-          return;
-        }
-        cancelAnimationFrame(rafId);
-        lastTs = 0;
-        rafId = requestAnimationFrame(tick);
-      };
-
-      const pause = () => {
-        paused = true;
-      };
-      const resume = () => {
-        paused = false;
-        lastTs = 0;
-      };
-
-      specialtyRoot.addEventListener("pointerenter", pause);
-      specialtyRoot.addEventListener("pointerleave", resume);
-      specialtyRoot.addEventListener("pointerdown", pause);
-      specialtyRoot.addEventListener("pointerup", resume);
-      specialtyRoot.addEventListener("pointercancel", resume);
-      document.addEventListener("visibilitychange", () => {
-        if (document.hidden) pause();
-        else resume();
-      });
-
-      const imgs = [...group.querySelectorAll("img")];
-      const afterPaint = () => {
-        measure();
-        start();
-      };
-      let pending = imgs.filter((img) => !img.complete).length;
-      if (pending === 0) {
-        requestAnimationFrame(() => requestAnimationFrame(afterPaint));
-      } else {
-        imgs.forEach((img) => {
-          if (img.complete) return;
-          const done = () => {
-            pending -= 1;
-            if (pending <= 0) afterPaint();
-          };
-          img.addEventListener("load", done, { once: true });
-          img.addEventListener("error", done, { once: true });
-        });
-        // Fallback if some loads stall
-        window.setTimeout(afterPaint, 1200);
       }
+    };
 
-      let resizeTimer = 0;
-      window.addEventListener(
-        "resize",
-        () => {
-          window.clearTimeout(resizeTimer);
-          resizeTimer = window.setTimeout(() => {
-            speed = speedForViewport();
-            measure();
-          }, 120);
-        },
-        { passive: true }
+    const tick = (ts) => {
+      rafId = requestAnimationFrame(tick);
+      if (reduceMotion || document.hidden || holding || half < 1) {
+        lastTs = ts;
+        return;
+      }
+      if (!lastTs) lastTs = ts;
+      const dt = Math.min(40, ts - lastTs);
+      lastTs = ts;
+      progress += (speed * dt) / 1000;
+      if (progress >= half) progress -= half;
+      apply();
+    };
+
+    const boot = () => {
+      measure();
+      if (reduceMotion) {
+        specialtyTrack.style.transform = "none";
+        specialtyRoot.style.overflowX = "auto";
+        return;
+      }
+      cancelAnimationFrame(rafId);
+      lastTs = 0;
+      rafId = requestAnimationFrame(tick);
+    };
+
+    // Wait until images have real dimensions (lazy load was causing the jump)
+    const imgs = [...specialtyTrack.querySelectorAll("img")];
+    const waitImages = () =>
+      Promise.all(
+        imgs.map(
+          (img) =>
+            img.complete
+              ? Promise.resolve()
+              : new Promise((resolve) => {
+                  img.addEventListener("load", resolve, { once: true });
+                  img.addEventListener("error", resolve, { once: true });
+                })
+        )
       );
-      if ("ResizeObserver" in window) {
-        const ro = new ResizeObserver(() => measure());
-        ro.observe(group);
-      }
-    }
+
+    waitImages().then(() => {
+      requestAnimationFrame(() => {
+        requestAnimationFrame(boot);
+      });
+    });
+    window.setTimeout(boot, 1500);
+
+    specialtyRoot.addEventListener("pointerdown", () => {
+      holding = true;
+    });
+    specialtyRoot.addEventListener("pointerup", () => {
+      holding = false;
+      lastTs = 0;
+    });
+    specialtyRoot.addEventListener("pointercancel", () => {
+      holding = false;
+      lastTs = 0;
+    });
+    // Do NOT pause on hover — that made the strip look "stuck/broken"
+
+    let resizeTimer = 0;
+    window.addEventListener(
+      "resize",
+      () => {
+        window.clearTimeout(resizeTimer);
+        resizeTimer = window.setTimeout(() => {
+          speed = speedForViewport();
+          measure();
+        }, 100);
+      },
+      { passive: true }
+    );
   }
 
   /* —— 3D hover on landing nav links —— */
