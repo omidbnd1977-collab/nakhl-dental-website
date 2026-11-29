@@ -32,23 +32,77 @@
     });
   }
 
-  /* —— Specialty marquee: duplicate group for seamless L→R loop —— */
+  /* —— Specialty marquee: clone + pixel distance for seamless L→R (exit right) —— */
   const specialtyTrack = document.getElementById("specialtyTrack");
+  const specialtyRoot = specialtyTrack?.closest("[data-marquee]") || specialtyTrack?.closest(".marquee");
   if (specialtyTrack) {
     const group = specialtyTrack.querySelector(".marquee-group");
     if (group) {
+      // Remove old clones if any (hot reload / re-init safety)
+      specialtyTrack.querySelectorAll(".marquee-group[data-clone]").forEach((node) => node.remove());
+
       const clone = group.cloneNode(true);
       clone.setAttribute("aria-hidden", "true");
+      clone.setAttribute("data-clone", "1");
       clone.querySelectorAll("a").forEach((a) => a.setAttribute("tabindex", "-1"));
-      clone.querySelectorAll("[id]").forEach((node) => {
-        const oldId = node.id;
-        const nextId = `${oldId}-b`;
-        node.id = nextId;
-        clone.querySelectorAll(`[fill="url(#${oldId})"]`).forEach((el) => {
-          el.setAttribute("fill", `url(#${nextId})`);
-        });
+      clone.querySelectorAll("img").forEach((img) => {
+        img.removeAttribute("loading");
+        img.decoding = "async";
       });
       specialtyTrack.appendChild(clone);
+
+      const measure = () => {
+        // Exact width of ONE group (incl. padding). Using % caused a 5–6 card jump on loop.
+        const width = group.getBoundingClientRect().width;
+        if (width > 0) {
+          specialtyTrack.style.setProperty("--marquee-distance", `${Math.round(width * 100) / 100}px`);
+        }
+      };
+
+      measure();
+      // Re-measure after images/fonts settle and on resize
+      const imgs = [...group.querySelectorAll("img")];
+      let pending = imgs.filter((img) => !img.complete).length;
+      const onReady = () => {
+        measure();
+      };
+      if (pending === 0) {
+        requestAnimationFrame(onReady);
+      } else {
+        imgs.forEach((img) => {
+          if (img.complete) return;
+          img.addEventListener("load", () => {
+            pending -= 1;
+            if (pending <= 0) onReady();
+          }, { once: true });
+          img.addEventListener("error", () => {
+            pending -= 1;
+            if (pending <= 0) onReady();
+          }, { once: true });
+        });
+      }
+
+      let resizeTimer = 0;
+      window.addEventListener(
+        "resize",
+        () => {
+          window.clearTimeout(resizeTimer);
+          resizeTimer = window.setTimeout(measure, 120);
+        },
+        { passive: true }
+      );
+
+      if ("ResizeObserver" in window) {
+        const ro = new ResizeObserver(() => measure());
+        ro.observe(group);
+      }
+
+      // Prefer reduced motion: stop animation, allow native horizontal scroll
+      if (reduceMotion && specialtyRoot) {
+        specialtyTrack.style.animation = "none";
+        specialtyTrack.style.transform = "none";
+        specialtyRoot.style.overflowX = "auto";
+      }
     }
   }
 
