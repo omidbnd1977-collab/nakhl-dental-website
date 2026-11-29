@@ -713,9 +713,9 @@ h1, h2, h3 {
   position: absolute;
   z-index: 8;
   left: -18%;
-  top: -8%;
+  top: -10%;
   width: clamp(220px, 58%, 420px);
-  height: clamp(240px, 78%, 480px);
+  height: clamp(280px, 92%, 560px);
   pointer-events: none;
   transform: translate3d(-55%, 0, 0);
   opacity: 0;
@@ -756,7 +756,7 @@ h1, h2, h3 {
 
 /* Mid leaf — main entry */
 .palm-frond--mid {
-  top: 10%;
+  top: 4%;
   width: 108%;
   z-index: 2;
   opacity: 1;
@@ -767,7 +767,7 @@ h1, h2, h3 {
 
 /* Front leaf — lower, overlapping */
 .palm-frond--front {
-  top: 26%;
+  top: 18%;
   width: 94%;
   z-index: 3;
   opacity: 0.94;
@@ -775,6 +775,30 @@ h1, h2, h3 {
   animation-name: palmSwayFront;
   animation-duration: 7.4s;
   animation-delay: -1.2s;
+}
+
+/* Stem continuation — fills the cut-off / marked bottom-left area */
+.palm-stem {
+  position: absolute;
+  z-index: 4;
+  left: 2%;
+  bottom: -6%;
+  width: clamp(88px, 38%, 160px);
+  transform-origin: 70% 0%;
+  transform: rotate(-28deg) translate3d(0, 0, 0);
+  animation-name: palmSwayStem;
+  animation-duration: 7.8s;
+  animation-play-state: paused;
+  pointer-events: none;
+}
+.experience-palm.is-in .palm-stem {
+  animation-play-state: running;
+}
+.palm-stem-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(6px 10px 12px rgba(18, 40, 22, 0.28));
 }
 
 @keyframes palmSwayMid {
@@ -786,6 +810,11 @@ h1, h2, h3 {
   0%, 100% { transform: rotate(-20deg) translate3d(-2%, 8%, 0); }
   30% { transform: rotate(-15deg) translate3d(2%, 5%, 0); }
   62% { transform: rotate(-24deg) translate3d(-5%, 10%, 0); }
+}
+@keyframes palmSwayStem {
+  0%, 100% { transform: rotate(-28deg) translate3d(0, 0, 0); }
+  40% { transform: rotate(-24deg) translate3d(3px, -2px, 0); }
+  70% { transform: rotate(-31deg) translate3d(-2px, 3px, 0); }
 }
 
 .experience-main { margin: 0; }
@@ -1285,16 +1314,22 @@ h1, h2, h3 {
   .experience-visual { order: -1; min-height: 0; overflow: visible; }
   .experience-palm {
     left: -12%;
-    top: -10%;
+    top: -12%;
     width: clamp(160px, 72%, 280px);
-    height: clamp(190px, 88%, 340px);
+    height: clamp(230px, 98%, 400px);
   }
   .experience-palm.is-in {
     opacity: 1;
     transform: translate3d(0, 0, 0);
   }
-  .palm-frond--mid { top: 8%; width: 112%; }
-  .palm-frond--front { top: 24%; width: 100%; transform: rotate(-18deg) translate3d(-4%, 6%, 0); }
+  .palm-frond--mid { top: 4%; width: 112%; }
+  .palm-frond--front { top: 18%; width: 100%; transform: rotate(-18deg) translate3d(-4%, 6%, 0); }
+  .palm-stem {
+    left: 0;
+    bottom: -4%;
+    width: clamp(72px, 42%, 120px);
+    transform: rotate(-26deg);
+  }
   .experience-main img { height: min(52vw, 280px); }
   .experience-round {
     inset-inline-start: auto;
@@ -1972,5 +2007,6 @@ h1, h2, h3 {
     transform: translate3d(0, 0, 0);
     transition: none;
   }
-  .palm-frond { animation: none !important; }
+  .palm-frond,
+  .palm-stem { animation: none !important; }
 }
