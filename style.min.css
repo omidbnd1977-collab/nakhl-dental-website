@@ -707,32 +707,32 @@ h1, h2, h3 {
   perspective: 1100px;
 }
 
-/* Real palm frond: slides in from page-left, then wind sway */
+/* Vector palm frond (not photo): enter from left + wind sway */
 .experience-palm {
   position: absolute;
   z-index: 5;
   left: 0;
-  top: 6%;
-  width: clamp(140px, 22vw, 260px);
+  top: 4%;
+  width: clamp(160px, 26vw, 300px);
   height: auto;
   pointer-events: none;
-  transform: translate3d(-110%, 12%, 0) rotate(-14deg);
+  transform: translate3d(-115%, 18%, 0) rotate(-18deg);
   opacity: 0;
-  perspective: 900px;
-  filter: drop-shadow(10px 16px 18px rgba(11, 31, 51, 0.28));
+  perspective: 1000px;
   transition:
-    transform 1.25s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.85s ease;
+    transform 1.35s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.9s ease;
 }
 .experience-palm.is-in {
-  transform: translate3d(clamp(4px, 1.5vw, 18px), 0, 48px) rotate(-4deg);
+  transform: translate3d(clamp(-8px, -0.5vw, 8px), 0, 40px) rotate(-8deg);
   opacity: 1;
 }
 .experience-palm-sway {
-  transform-origin: 50% 0%;
+  transform-origin: 12% 92%;
   transform-style: preserve-3d;
-  animation: palmWind 5.2s ease-in-out infinite;
+  animation: palmWind 4.6s ease-in-out infinite;
   animation-play-state: paused;
+  will-change: transform;
 }
 .experience-palm.is-in .experience-palm-sway {
   animation-play-state: running;
@@ -741,30 +741,15 @@ h1, h2, h3 {
   display: block;
   width: 100%;
   height: auto;
-  transform: translateZ(28px) rotateY(12deg);
-}
-.experience-palm-glow {
-  position: absolute;
-  inset: 12% 18% 8% 18%;
-  border-radius: 45%;
-  background: radial-gradient(circle, rgba(150, 210, 140, 0.32), transparent 72%);
-  filter: blur(12px);
-  transform: translateZ(6px);
-  animation: palmGlow 5.2s ease-in-out infinite;
-  animation-play-state: paused;
-  pointer-events: none;
-}
-.experience-palm.is-in .experience-palm-glow {
-  animation-play-state: running;
+  transform: translateZ(20px) rotateY(8deg);
+  filter: drop-shadow(8px 14px 16px rgba(22, 53, 24, 0.28));
 }
 @keyframes palmWind {
-  0%, 100% { transform: rotateZ(-2.5deg) rotateY(10deg) rotateX(2deg); }
-  28% { transform: rotateZ(3.5deg) rotateY(-8deg) rotateX(-2deg); }
-  62% { transform: rotateZ(-4deg) rotateY(12deg) rotateX(3deg); }
-}
-@keyframes palmGlow {
-  0%, 100% { opacity: 0.4; }
-  50% { opacity: 0.9; }
+  0% { transform: rotate(-3deg) rotateY(6deg) skewX(-1deg); }
+  25% { transform: rotate(4deg) rotateY(-5deg) skewX(1.5deg); }
+  50% { transform: rotate(-2deg) rotateY(8deg) skewX(-0.5deg); }
+  75% { transform: rotate(5deg) rotateY(-4deg) skewX(2deg); }
+  100% { transform: rotate(-3deg) rotateY(6deg) skewX(-1deg); }
 }
 
 .experience-main { margin: 0; }
@@ -1263,11 +1248,11 @@ h1, h2, h3 {
   .experience-visual { order: -1; min-height: 0; }
   .experience-palm {
     left: 0;
-    top: 2%;
-    width: clamp(110px, 28vw, 170px);
+    top: 0;
+    width: clamp(120px, 34vw, 190px);
   }
   .experience-palm.is-in {
-    transform: translate3d(2px, 0, 24px) rotate(-3deg);
+    transform: translate3d(-4px, 0, 20px) rotate(-6deg);
   }
   .experience-main img { height: min(52vw, 280px); }
   .experience-round {
@@ -1926,10 +1911,9 @@ h1, h2, h3 {
   .footer-tooth,
   .footer-orbit { animation: none !important; }
   .experience-palm {
-    opacity: 0.85;
-    transform: none;
+    opacity: 0.9;
+    transform: translate3d(0, 0, 0) rotate(-6deg);
     transition: none;
   }
-  .experience-palm-sway,
-  .experience-palm-glow { animation: none !important; }
+  .experience-palm-sway { animation: none !important; }
 }
