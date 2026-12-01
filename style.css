@@ -1909,3 +1909,13 @@ h1, h2, h3 {
   .footer-tooth,
   .footer-orbit { animation: none !important; }
 }
+
+/* Mobile first-frame facade sign placement — isolated to the mobile hero */
+@media (max-width: 560px) {
+  .hero-sign {
+    top: 13.5%;
+    left: 50%;
+    width: min(82vw, 340px);
+    transform: translateX(-50%);
+  }
+}
