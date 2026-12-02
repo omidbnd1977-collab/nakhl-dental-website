@@ -188,17 +188,21 @@
   const progressBar = document.getElementById("heroProgressBar");
   const copyPanel = document.querySelector(".hero-copy-panel");
   const pin = document.getElementById("heroPin");
-  const heroSign = document.querySelector(".hero-sign");
 
   if (scrollRoot && (canvas || frameEl)) {
     const FRAME_COUNT = 121;
     const LOOKAHEAD = 10;
     const MAX_INFLIGHT = 4;
-    const frameUrl = (i) =>
-      `assets/hero-frames/f-${String(i + 1).padStart(3, "0")}.jpg`;
+    const MOBILE_FIRST_FRAME = "assets/hero-frames/f-001-mobile.jpg";
+    const isMobileHero = () =>
+      window.matchMedia("(max-width: 899px)").matches;
+    const frameUrl = (i) => {
+      if (i === 0 && isMobileHero()) return MOBILE_FIRST_FRAME;
+      return `assets/hero-frames/f-${String(i + 1).padStart(3, "0")}.jpg`;
+    };
 
     const pxPerFrame = () =>
-      (window.matchMedia("(max-width: 899px)").matches ? 16 : 20);
+      (isMobileHero() ? 16 : 20);
 
     const clamp01 = (n) => Math.min(1, Math.max(0, n));
     const images = new Array(FRAME_COUNT);
@@ -269,14 +273,6 @@
       return -1;
     };
 
-    /* Facade logo: fixed on first-frame spot — no scroll motion; hide after gate opens */
-    const HERO_SIGN_LAST_FRAME = 29; // 0-based → visible on f-001 … f-030
-
-    const syncHeroSign = (index) => {
-      if (!heroSign) return;
-      heroSign.classList.toggle("is-frame0", index <= HERO_SIGN_LAST_FRAME);
-    };
-
     const paint = (index) => {
       const ready = nearestReady(index);
       if (ready < 0) return;
@@ -288,7 +284,6 @@
         frameEl.src = img.src || frameUrl(ready);
         frameEl.hidden = false;
       }
-      syncHeroSign(index);
     };
 
     const pump = () => {

@@ -290,6 +290,15 @@ h1, h2, h3 {
   z-index: 0;
 }
 
+.hero-frame-picture {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
 .hero-canvas,
 .hero-frame-img {
   position: absolute;
@@ -309,9 +318,9 @@ h1, h2, h3 {
 .hero-canvas { z-index: 1; }
 .hero-frame-img { z-index: 0; }
 
-/* Clinic sign: hidden on desktop — mobile only */
+/* Legacy overlay sign — disabled; branding is baked into mobile first frame */
 .hero-sign {
-  display: none;
+  display: none !important;
 }
 
 .hero-veil {
@@ -1152,41 +1161,10 @@ h1, h2, h3 {
 
   .hero-scroll { height: 220vh; }
   .hero-pin { min-height: 100svh; }
-  /* Mobile-only: logo fixed on facade spot — does not move with scroll */
-  .hero-sign {
-    display: block;
-    position: absolute;
-    z-index: 3;
-    top: 4.2%;
-    left: 50%;
-    width: min(78vw, 300px);
-    margin: 0;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    box-shadow: none;
-    transform: translateX(-50%);
-    pointer-events: none;
-    filter: drop-shadow(0 2px 4px rgba(20, 35, 30, 0.28));
-    opacity: 0;
-    visibility: hidden;
-    transition: opacity 0.16s ease, visibility 0.16s ease;
-  }
-  .hero-sign.is-frame0 {
-    opacity: 1;
-    visibility: visible;
-  }
-  .hero-sign picture,
-  .hero-sign img {
-    display: block;
-    width: 100%;
-    height: auto;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    user-select: none;
-    -webkit-user-drag: none;
+  /* Mobile first-frame portrait: keep vertical composition, avoid harsh crop */
+  .hero-frame-img {
+    object-fit: cover;
+    object-position: center center;
   }
   .hero-ui {
     width: min(100% - 1.4rem, var(--container));
@@ -1282,10 +1260,6 @@ h1, h2, h3 {
   .nav-end .btn-pearl { display: none; }
   .hero-actions { flex-direction: column; align-items: stretch; }
   .hero-actions .btn { width: 100%; }
-  .hero-sign {
-    top: 3.6%;
-    width: min(84vw, 320px);
-  }
 }
 
 /* —— Post-hero landing (navy + gold + specialty marquee) —— */
