@@ -201,8 +201,9 @@
       return `assets/hero-frames/f-${String(i + 1).padStart(3, "0")}.jpg`;
     };
 
+    // A longer mobile scrub distance gives each frame more scroll room.
     const pxPerFrame = () =>
-      (isMobileHero() ? 16 : 20);
+      (isMobileHero() ? 24 : 20);
 
     const clamp01 = (n) => Math.min(1, Math.max(0, n));
     const images = new Array(FRAME_COUNT);
@@ -212,6 +213,9 @@
     let current = -1;
     let raf = 0;
     let ctx = null;
+    let lastMobileZoom = 1;
+    let lastMobileBlend = 1;
+    let lastFrameMix = 0;
 
     const setScrollHeight = () => {
       const travel = (FRAME_COUNT - 1) * pxPerFrame();
@@ -230,7 +234,7 @@
         canvas.style.width = `${w}px`;
         canvas.style.height = `${h}px`;
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        if (current >= 0) paint(current);
+        if (current >= 0) paint(current, lastMobileZoom, lastMobileBlend, lastFrameMix);
       };
       fit();
       window.addEventListener("resize", fit, { passive: true });
@@ -276,7 +280,7 @@
       return -1;
     };
 
-    const paint = (index, mobileZoom = 1, mobileBlend = 1) => {
+    const paint = (index, mobileZoom = lastMobileZoom, mobileBlend = lastMobileBlend, frameMix = lastFrameMix) => {
       if (canvas && ctx && isMobileHero() && images[0]?.complete && images[0].naturalWidth) {
         const firstFrame = images[0];
         const targetFrame = images[index];
@@ -297,8 +301,14 @@
         }
         if (targetFrame?.complete && targetFrame.naturalWidth) {
           coverDraw(targetFrame, 1, 1, true);
+          if (frameMix > 0) {
+            const nextFrame = images[index + 1];
+            if (nextFrame?.complete && nextFrame.naturalWidth) {
+              coverDraw(nextFrame, 1, frameMix, false);
+            }
+          }
         } else {
-          coverDraw(firstFrame, 1.55, 1, true);
+          coverDraw(firstFrame, mobileZoom || 1.55, 1, true);
         }
         if (frameEl) frameEl.hidden = true;
         return;
@@ -330,7 +340,10 @@
           loading.delete(i);
           inflight = Math.max(0, inflight - 1);
           if (current < 0) current = 0;
-          if (i === current || Math.abs(i - current) <= 1) paint(current);
+          // Keep the last scroll-derived zoom/blend values when a frame finishes loading.
+          if (i === current || Math.abs(i - current) <= 1) {
+            paint(current, lastMobileZoom, lastMobileBlend, lastFrameMix);
+          }
           pump();
         };
         if (img.complete && img.naturalWidth) {
@@ -412,8 +425,9 @@
         // Keep the portrait opening image while both entrance doors open.
         // Frame 64 is the first frame where the inner glass door is visibly open.
         const blendStart = 0.60;
-        const gateOpenProgress = 0.64;
+        const gateOpenProgress = 0.66;
         const handoffFrame = 63; // zero-based index for f-064.jpg
+        let frameMix = 0;
         if (p < blendStart) {
           index = 0;
           mobileZoom = 1 + 0.55 * (p / blendStart);
@@ -424,16 +438,22 @@
           mobileBlend = (p - blendStart) / (gateOpenProgress - blendStart);
         } else {
           const t = (p - gateOpenProgress) / (1 - gateOpenProgress);
-          index = handoffFrame + Math.round(t * (FRAME_COUNT - 1 - handoffFrame));
+          const framePosition = handoffFrame + t * (FRAME_COUNT - 1 - handoffFrame);
+          index = Math.floor(framePosition);
+          frameMix = framePosition - index;
+          enqueue(index + 1, true);
         }
         // Load the inner-door-open frame before the crossfade begins.
-        if (p >= blendStart - 0.10) enqueue(handoffFrame, true);
+        if (p >= blendStart - 0.12) enqueue(handoffFrame, true);
+        lastMobileZoom = mobileZoom;
+        lastMobileBlend = mobileBlend;
+        lastFrameMix = frameMix;
       } else {
         index = Math.round(p * (FRAME_COUNT - 1));
       }
       ensureAround(index);
       if (index !== current) current = index;
-      paint(index, mobileZoom, mobileBlend);
+      paint(index, mobileZoom, mobileBlend, lastFrameMix);
     };
 
     const kick = () => {
