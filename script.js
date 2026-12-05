@@ -197,7 +197,11 @@
     const isMobileHero = () =>
       window.matchMedia("(max-width: 899px)").matches;
     const frameUrl = (i) => {
-      if (i === 0 && isMobileHero()) return MOBILE_FIRST_FRAME;
+      if (isMobileHero()) {
+        if (i === 0) return MOBILE_FIRST_FRAME;
+        // Mobile index 1 must be the actual original frame 001.
+        return `assets/hero-frames/f-${String(i).padStart(3, "0")}.jpg`;
+      }
       return `assets/hero-frames/f-${String(i + 1).padStart(3, "0")}.jpg`;
     };
 
@@ -308,7 +312,19 @@
             }
           }
         } else {
-          coverDraw(firstFrame, mobileZoom || 1.55, 1, true);
+          // If the requested frame is still loading, keep the latest earlier
+          // video frame on screen instead of snapping back to the poster.
+          let previousIndex = index - 1;
+          while (previousIndex > 0 &&
+            !(images[previousIndex]?.complete && images[previousIndex].naturalWidth)) {
+            previousIndex -= 1;
+          }
+          const previousFrame = previousIndex > 0 ? images[previousIndex] : null;
+          if (previousFrame?.complete && previousFrame.naturalWidth) {
+            coverDraw(previousFrame, 1, 1, true);
+          } else {
+            coverDraw(firstFrame, mobileZoom || 1.22, 1, true);
+          }
         }
         if (frameEl) frameEl.hidden = true;
         return;
@@ -424,10 +440,10 @@
       } else if (mobile) {
         // Start on the supplied portrait poster, then play the complete
         // original sequence in order so the outer gate and inner door both open.
-        const posterBlendEnd = 0.035;
+        const posterBlendEnd = 0.07;
         const innerDoorOpenProgress = 0.66;
         const firstSequenceFrame = 1; // images[0] is the custom mobile poster
-        const innerDoorOpenFrame = 63; // assets/hero-frames/f-064.jpg
+        const innerDoorOpenFrame = 64; // assets/hero-frames/f-064.jpg
         let frameMix = 0;
         if (p < posterBlendEnd) {
           index = firstSequenceFrame;
