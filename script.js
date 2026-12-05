@@ -409,18 +409,25 @@
       if (reduceMotion) {
         index = FRAME_COUNT - 1;
       } else if (mobile) {
-        // Keep the supplied portrait image on screen until the original
-        // sequence reaches frame 26, where the entrance gate starts opening.
-        const gateOpenProgress = 0.22;
-        if (p < gateOpenProgress) {
+        // Keep the portrait opening image while both entrance doors open.
+        // Frame 64 is the first frame where the inner glass door is visibly open.
+        const blendStart = 0.60;
+        const gateOpenProgress = 0.64;
+        const handoffFrame = 63; // zero-based index for f-064.jpg
+        if (p < blendStart) {
           index = 0;
-          mobileZoom = 1 + 0.55 * (p / gateOpenProgress);
+          mobileZoom = 1 + 0.55 * (p / blendStart);
+          mobileBlend = 0;
+        } else if (p < gateOpenProgress) {
+          index = handoffFrame;
+          mobileZoom = 1.55;
+          mobileBlend = (p - blendStart) / (gateOpenProgress - blendStart);
         } else {
           const t = (p - gateOpenProgress) / (1 - gateOpenProgress);
-          index = 25 + Math.round(t * (FRAME_COUNT - 1 - 25));
+          index = handoffFrame + Math.round(t * (FRAME_COUNT - 1 - handoffFrame));
         }
-        // Warm the first moving frame before the hand-off to avoid a blank flash.
-        if (p >= gateOpenProgress - 0.08) enqueue(25, true);
+        // Load the inner-door-open frame before the crossfade begins.
+        if (p >= blendStart - 0.10) enqueue(handoffFrame, true);
       } else {
         index = Math.round(p * (FRAME_COUNT - 1));
       }
