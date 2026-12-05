@@ -422,29 +422,34 @@
       if (reduceMotion) {
         index = FRAME_COUNT - 1;
       } else if (mobile) {
-        // Keep the portrait opening image while both entrance doors open.
-        // Frame 64 is the first frame where the inner glass door is visibly open.
-        const blendStart = 0.60;
-        const gateOpenProgress = 0.66;
-        const handoffFrame = 63; // zero-based index for f-064.jpg
+        // Start on the supplied portrait poster, then play the complete
+        // original sequence in order so the outer gate and inner door both open.
+        const posterBlendEnd = 0.035;
+        const innerDoorOpenProgress = 0.66;
+        const firstSequenceFrame = 1; // images[0] is the custom mobile poster
+        const innerDoorOpenFrame = 63; // assets/hero-frames/f-064.jpg
         let frameMix = 0;
-        if (p < blendStart) {
-          index = 0;
-          mobileZoom = 1 + 0.55 * (p / blendStart);
-          mobileBlend = 0;
-        } else if (p < gateOpenProgress) {
-          index = handoffFrame;
-          mobileZoom = 1.55;
-          mobileBlend = (p - blendStart) / (gateOpenProgress - blendStart);
-        } else {
-          const t = (p - gateOpenProgress) / (1 - gateOpenProgress);
-          const framePosition = handoffFrame + t * (FRAME_COUNT - 1 - handoffFrame);
+        if (p < posterBlendEnd) {
+          index = firstSequenceFrame;
+          mobileZoom = 1 + 0.18 * (p / posterBlendEnd);
+          mobileBlend = p / posterBlendEnd;
+        } else if (p < innerDoorOpenProgress) {
+          const t = clamp01((p - posterBlendEnd) / (innerDoorOpenProgress - posterBlendEnd));
+          const framePosition = firstSequenceFrame + t * (innerDoorOpenFrame - firstSequenceFrame);
           index = Math.floor(framePosition);
           frameMix = framePosition - index;
-          enqueue(index + 1, true);
+          mobileZoom = 1;
+          mobileBlend = 1;
+        } else {
+          const t = clamp01((p - innerDoorOpenProgress) / (1 - innerDoorOpenProgress));
+          const framePosition = innerDoorOpenFrame + t * (FRAME_COUNT - 1 - innerDoorOpenFrame);
+          index = Math.floor(framePosition);
+          frameMix = framePosition - index;
+          mobileZoom = 1;
+          mobileBlend = 1;
         }
-        // Load the inner-door-open frame before the crossfade begins.
-        if (p >= blendStart - 0.12) enqueue(handoffFrame, true);
+        // Keep consecutive frames ready so gate motion is not skipped.
+        enqueue(index + 1, true);
         lastMobileZoom = mobileZoom;
         lastMobileBlend = mobileBlend;
         lastFrameMix = frameMix;
