@@ -298,7 +298,7 @@
         if (targetFrame?.complete && targetFrame.naturalWidth) {
           coverDraw(targetFrame, 1, 1, true);
         } else {
-          coverDraw(firstFrame, 1.22, 1, true);
+          coverDraw(firstFrame, 1.55, 1, true);
         }
         if (frameEl) frameEl.hidden = true;
         return;
@@ -409,26 +409,18 @@
       if (reduceMotion) {
         index = FRAME_COUNT - 1;
       } else if (mobile) {
-        // Hold the portrait opening frame, zoom it gently, then blend into
-        // the original sequence. Frame 30 is the first clearly open-gate shot.
-        const zoomEnd = 0.12;
-        const blendEnd = 0.18;
-        const gateOpenProgress = 0.48;
-        if (p < zoomEnd) {
+        // Keep the supplied portrait image on screen until the original
+        // sequence reaches frame 26, where the entrance gate starts opening.
+        const gateOpenProgress = 0.22;
+        if (p < gateOpenProgress) {
           index = 0;
-          mobileZoom = 1 + 0.22 * (p / zoomEnd);
-          mobileBlend = 0;
-        } else if (p < blendEnd) {
-          index = 1;
-          mobileZoom = 1.22;
-          mobileBlend = (p - zoomEnd) / (blendEnd - zoomEnd);
-        } else if (p < gateOpenProgress) {
-          const t = (p - blendEnd) / (gateOpenProgress - blendEnd);
-          index = 1 + Math.round(t * 28);
+          mobileZoom = 1 + 0.55 * (p / gateOpenProgress);
         } else {
           const t = (p - gateOpenProgress) / (1 - gateOpenProgress);
-          index = 29 + Math.round(t * (FRAME_COUNT - 1 - 29));
+          index = 25 + Math.round(t * (FRAME_COUNT - 1 - 25));
         }
+        // Warm the first moving frame before the hand-off to avoid a blank flash.
+        if (p >= gateOpenProgress - 0.08) enqueue(25, true);
       } else {
         index = Math.round(p * (FRAME_COUNT - 1));
       }
