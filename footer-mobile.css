@@ -1,0 +1,117 @@
+/* Compact, polished mobile footer — desktop remains unchanged */
+@media (max-width: 560px) {
+  .footer-wave svg { height: 34px; }
+
+  .footer-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 1rem 0.8rem;
+    padding: 2.15rem 0 1.1rem;
+  }
+
+  .footer-brand-block {
+    grid-column: 1 / -1;
+    max-width: none;
+    padding: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.2rem 0.7rem;
+  }
+
+  .footer-logo {
+    gap: 0.55rem;
+    margin: 0;
+  }
+  .footer-logo-mark {
+    width: 42px;
+    height: 42px;
+  }
+  .footer-logo-mark img {
+    width: 40px;
+    height: 40px;
+  }
+  .footer-logo strong { font-size: 0.88rem; }
+  .footer-logo small {
+    margin-top: 0.1rem;
+    font-size: 0.68rem;
+  }
+  .footer-tagline {
+    margin: 0;
+    font-size: 0.7rem;
+    line-height: 1.55;
+    text-align: left;
+  }
+  .footer-social {
+    grid-column: 1 / -1;
+    gap: 0.4rem;
+    margin-top: 0.35rem;
+  }
+  .f-soc {
+    width: 34px;
+    height: 34px;
+  }
+  .f-soc svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  .footer-col--links,
+  .footer-col--contact {
+    min-width: 0;
+    padding: 0;
+  }
+  .footer-heading {
+    margin: 0 0 0.55rem;
+    font-size: 0.84rem;
+  }
+  .footer-links,
+  .footer-contact { gap: 0.42rem; }
+  .footer-links a,
+  .footer-contact a,
+  .footer-address {
+    gap: 0.38rem;
+    font-size: 0.7rem;
+    line-height: 1.55;
+  }
+  .f-chev {
+    width: 6px;
+    height: 6px;
+  }
+  .f-ico {
+    width: 26px;
+    height: 26px;
+  }
+  .f-ico svg {
+    width: 13px;
+    height: 13px;
+  }
+
+  /* Decorative tooth is intentionally omitted on small screens. */
+  .footer-visual { display: none; }
+
+  .footer-bottom-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.25rem 0.7rem;
+    padding: 0.65rem 0;
+    font-size: 0.65rem;
+    line-height: 1.6;
+  }
+  .footer-credit,
+  .footer-copy,
+  .footer-bottom-row .footer-qeshm {
+    justify-self: auto;
+    margin: 0;
+    text-align: center;
+  }
+  .footer-qeshm {
+    gap: 0.3rem;
+    padding: 0.25rem 0.5rem;
+    font-size: 0.65rem;
+  }
+  .footer-qeshm .f-ico {
+    width: 19px;
+    height: 19px;
+  }
+}
