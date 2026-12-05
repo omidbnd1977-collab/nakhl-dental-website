@@ -279,19 +279,29 @@
     const paint = (index, mobileZoom = 1, mobileBlend = 1) => {
       if (canvas && ctx && isMobileHero() && images[0]?.complete && images[0].naturalWidth) {
         const firstFrame = images[0];
-        if (index === 0 || mobileBlend < 1) {
-          coverDraw(firstFrame, mobileZoom, 1 - mobileBlend, true);
-          if (index === 0 || mobileBlend <= 0) {
-            if (frameEl) frameEl.hidden = true;
-            return;
-          }
-          const nextFrame = images[index];
-          if (nextFrame?.complete && nextFrame.naturalWidth) {
-            coverDraw(nextFrame, 1, mobileBlend, false);
+        const targetFrame = images[index];
+        if (index === 0) {
+          coverDraw(firstFrame, mobileZoom, 1, true);
+          if (frameEl) frameEl.hidden = true;
+          return;
+        }
+        if (mobileBlend < 1) {
+          if (targetFrame?.complete && targetFrame.naturalWidth) {
+            coverDraw(firstFrame, mobileZoom, 1 - mobileBlend, true);
+            coverDraw(targetFrame, 1, mobileBlend, false);
+          } else {
+            coverDraw(firstFrame, mobileZoom, 1, true);
           }
           if (frameEl) frameEl.hidden = true;
           return;
         }
+        if (targetFrame?.complete && targetFrame.naturalWidth) {
+          coverDraw(targetFrame, 1, 1, true);
+        } else {
+          coverDraw(firstFrame, 1.22, 1, true);
+        }
+        if (frameEl) frameEl.hidden = true;
+        return;
       }
       const ready = nearestReady(index);
       if (ready < 0) return;
