@@ -438,24 +438,23 @@
       if (reduceMotion) {
         index = FRAME_COUNT - 1;
       } else if (mobile) {
-        // Hold the exact supplied mobile facade image through the entire
-        // two-door opening section. Zoom follows scroll; hand off only when
-        // the inner door is open, then continue the original frame sequence.
-        const innerDoorOpenProgress = 0.66;
-        const innerDoorOpenFrame = 64; // assets/hero-frames/f-064.jpg
+        // Scrub the real door-opening frames in order on mobile:
+        // the outer door opens first, followed by the inner glass door.
+        // Keep the supplied portrait image as the initial frame, then blend
+        // into the original sequence and reach frame 064 by 66% scroll.
+        const doorSequenceEnd = 0.66;
         let frameMix = 0;
-        if (p < innerDoorOpenProgress) {
-          index = 0; // supplied portrait facade; do not replace it with video frames
-          mobileZoom = 1 + 0.55 * (p / innerDoorOpenProgress);
+        if (p <= 0) {
+          index = 0;
+          mobileZoom = 1;
           mobileBlend = 0;
-          enqueue(innerDoorOpenFrame, true);
         } else {
-          const t = clamp01((p - innerDoorOpenProgress) / (1 - innerDoorOpenProgress));
-          const framePosition = innerDoorOpenFrame + t * (FRAME_COUNT - 1 - innerDoorOpenFrame);
+          const t = clamp01(p / doorSequenceEnd);
+          const framePosition = 1 + t * 63; // original frames 001 through 064
           index = Math.floor(framePosition);
           frameMix = framePosition - index;
           mobileZoom = 1;
-          mobileBlend = 1;
+          mobileBlend = clamp01(p / 0.035);
           enqueue(index + 1, true);
         }
         lastMobileZoom = mobileZoom;
