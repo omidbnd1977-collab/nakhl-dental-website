@@ -438,24 +438,17 @@
       if (reduceMotion) {
         index = FRAME_COUNT - 1;
       } else if (mobile) {
-        // Start on the supplied portrait poster, then play the complete
-        // original sequence in order so the outer gate and inner door both open.
-        const posterBlendEnd = 0.07;
+        // Hold the exact supplied mobile facade image through the entire
+        // two-door opening section. Zoom follows scroll; hand off only when
+        // the inner door is open, then continue the original frame sequence.
         const innerDoorOpenProgress = 0.66;
-        const firstSequenceFrame = 1; // images[0] is the custom mobile poster
         const innerDoorOpenFrame = 64; // assets/hero-frames/f-064.jpg
         let frameMix = 0;
-        if (p < posterBlendEnd) {
-          index = firstSequenceFrame;
-          mobileZoom = 1 + 0.18 * (p / posterBlendEnd);
-          mobileBlend = p / posterBlendEnd;
-        } else if (p < innerDoorOpenProgress) {
-          const t = clamp01((p - posterBlendEnd) / (innerDoorOpenProgress - posterBlendEnd));
-          const framePosition = firstSequenceFrame + t * (innerDoorOpenFrame - firstSequenceFrame);
-          index = Math.floor(framePosition);
-          frameMix = framePosition - index;
-          mobileZoom = 1;
-          mobileBlend = 1;
+        if (p < innerDoorOpenProgress) {
+          index = 0; // supplied portrait facade; do not replace it with video frames
+          mobileZoom = 1 + 0.55 * (p / innerDoorOpenProgress);
+          mobileBlend = 0;
+          enqueue(innerDoorOpenFrame, true);
         } else {
           const t = clamp01((p - innerDoorOpenProgress) / (1 - innerDoorOpenProgress));
           const framePosition = innerDoorOpenFrame + t * (FRAME_COUNT - 1 - innerDoorOpenFrame);
@@ -463,9 +456,8 @@
           frameMix = framePosition - index;
           mobileZoom = 1;
           mobileBlend = 1;
+          enqueue(index + 1, true);
         }
-        // Keep consecutive frames ready so gate motion is not skipped.
-        enqueue(index + 1, true);
         lastMobileZoom = mobileZoom;
         lastMobileBlend = mobileBlend;
         lastFrameMix = frameMix;
