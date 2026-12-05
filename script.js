@@ -374,7 +374,8 @@
     };
 
     const enqueue = (i, urgent) => {
-      if (i < 0 || i >= images.length) return;
+      const lastIndex = isMobileHero() ? FRAME_COUNT : FRAME_COUNT - 1;
+      if (i < 0 || i > lastIndex) return;
       if (images[i]?.complete && images[i].naturalWidth) return;
       if (loading.has(i)) return;
       if (queue.includes(i)) {
