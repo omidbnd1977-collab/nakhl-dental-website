@@ -190,7 +190,8 @@
   const pin = document.getElementById("heroPin");
 
   if (scrollRoot && (canvas || frameEl)) {
-    const FRAME_COUNT = 121;
+    const FRAME_COUNT = 121; // Original source frames f-001.jpg through f-121.jpg
+    const IMAGE_COUNT = FRAME_COUNT + 1; // Mobile index 0 is the portrait poster
     const LOOKAHEAD = 10;
     const MAX_INFLIGHT = 4;
     const MOBILE_FIRST_FRAME = "assets/hero-frames/f-001-mobile.jpg";
@@ -210,7 +211,7 @@
       (isMobileHero() ? 24 : 20);
 
     const clamp01 = (n) => Math.min(1, Math.max(0, n));
-    const images = new Array(FRAME_COUNT);
+    const images = new Array(IMAGE_COUNT);
     const loading = new Set();
     const queue = [];
     let inflight = 0;
@@ -222,7 +223,7 @@
     let lastFrameMix = 0;
 
     const setScrollHeight = () => {
-      const travel = (FRAME_COUNT - 1) * pxPerFrame();
+      const travel = (isMobileHero() ? FRAME_COUNT : FRAME_COUNT - 1) * pxPerFrame();
       scrollRoot.style.height = `${Math.round(window.innerHeight + travel)}px`;
     };
     setScrollHeight();
@@ -275,11 +276,11 @@
 
     const nearestReady = (index) => {
       if (images[index]?.complete && images[index].naturalWidth) return index;
-      for (let d = 1; d < FRAME_COUNT; d++) {
+      for (let d = 1; d < images.length; d++) {
         const a = index - d;
         const b = index + d;
         if (a >= 0 && images[a]?.complete && images[a].naturalWidth) return a;
-        if (b < FRAME_COUNT && images[b]?.complete && images[b].naturalWidth) return b;
+        if (b < images.length && images[b]?.complete && images[b].naturalWidth) return b;
       }
       return -1;
     };
@@ -344,7 +345,7 @@
     const pump = () => {
       while (inflight < MAX_INFLIGHT && queue.length) {
         const i = queue.shift();
-        if (i < 0 || i >= FRAME_COUNT) continue;
+        if (i < 0 || i >= images.length) continue;
         if (images[i]?.complete && images[i].naturalWidth) continue;
         if (loading.has(i)) continue;
         loading.add(i);
@@ -373,7 +374,7 @@
     };
 
     const enqueue = (i, urgent) => {
-      if (i < 0 || i >= FRAME_COUNT) return;
+      if (i < 0 || i >= images.length) return;
       if (images[i]?.complete && images[i].naturalWidth) return;
       if (loading.has(i)) return;
       if (queue.includes(i)) {
@@ -394,8 +395,8 @@
     const ensureAround = (index) => {
       enqueue(index, true);
       for (let d = 1; d <= LOOKAHEAD; d++) {
-        enqueue(index + d, d <= 3);
-        enqueue(index - d, d <= 3);
+        if (index + d < images.length) enqueue(index + d, d <= 3);
+        if (index - d >= 0) enqueue(index - d, d <= 3);
       }
     };
 
@@ -438,19 +439,15 @@
       if (reduceMotion) {
         index = FRAME_COUNT - 1;
       } else if (mobile) {
-        // Scrub the real door-opening frames in order on mobile:
-        // the outer door opens first, followed by the inner glass door.
-        // Keep the supplied portrait image as the initial frame, then blend
-        // into the original sequence and reach frame 064 by 66% scroll.
-        const doorSequenceEnd = 0.66;
+        // Start on the portrait poster, then scrub all 121 original frames
+        // continuously across the complete pinned hero scroll distance.
         let frameMix = 0;
         if (p <= 0) {
           index = 0;
           mobileZoom = 1;
           mobileBlend = 0;
         } else {
-          const t = clamp01(p / doorSequenceEnd);
-          const framePosition = 1 + t * 63; // original frames 001 through 064
+          const framePosition = 1 + p * (FRAME_COUNT - 1); // original frames 001 through 121
           index = Math.floor(framePosition);
           frameMix = framePosition - index;
           mobileZoom = 1;
