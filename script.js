@@ -438,7 +438,7 @@
       let mobileZoom = 1;
       let mobileBlend = 1;
       if (reduceMotion) {
-        index = FRAME_COUNT - 1;
+        index = mobile ? FRAME_COUNT : FRAME_COUNT - 1;
       } else if (mobile) {
         // Start on the portrait poster, then scrub all 121 original frames
         // continuously across the complete pinned hero scroll distance.
