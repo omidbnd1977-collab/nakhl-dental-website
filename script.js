@@ -236,7 +236,7 @@
       window.addEventListener("resize", fit, { passive: true });
     }
 
-    const coverDraw = (img) => {
+    const coverDraw = (img, zoom = 1, alpha = 1, clear = true) => {
       if (!ctx || !img || !img.naturalWidth) return;
       const cw = canvas.clientWidth;
       const ch = canvas.clientHeight;
@@ -244,22 +244,25 @@
       const cr = cw / ch;
       let dw;
       let dh;
-      let dx;
-      let dy;
       if (ir > cr) {
         dh = ch;
         dw = ch * ir;
-        dx = (cw - dw) / 2;
-        dy = 0;
       } else {
         dw = cw;
         dh = cw / ir;
-        dx = 0;
-        dy = (ch - dh) / 2;
       }
-      ctx.fillStyle = "#0f1c22";
-      ctx.fillRect(0, 0, cw, ch);
+      dw *= zoom;
+      dh *= zoom;
+      const dx = (cw - dw) / 2;
+      const dy = (ch - dh) / 2;
+      if (clear) {
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = "#0f1c22";
+        ctx.fillRect(0, 0, cw, ch);
+      }
+      ctx.globalAlpha = alpha;
       ctx.drawImage(img, dx, dy, dw, dh);
+      ctx.globalAlpha = 1;
     };
 
     const nearestReady = (index) => {
@@ -273,7 +276,23 @@
       return -1;
     };
 
-    const paint = (index) => {
+    const paint = (index, mobileZoom = 1, mobileBlend = 1) => {
+      if (canvas && ctx && isMobileHero() && images[0]?.complete && images[0].naturalWidth) {
+        const firstFrame = images[0];
+        if (index === 0 || mobileBlend < 1) {
+          coverDraw(firstFrame, mobileZoom, 1 - mobileBlend, true);
+          if (index === 0 || mobileBlend <= 0) {
+            if (frameEl) frameEl.hidden = true;
+            return;
+          }
+          const nextFrame = images[index];
+          if (nextFrame?.complete && nextFrame.naturalWidth) {
+            coverDraw(nextFrame, 1, mobileBlend, false);
+          }
+          if (frameEl) frameEl.hidden = true;
+          return;
+        }
+      }
       const ready = nearestReady(index);
       if (ready < 0) return;
       const img = images[ready];
@@ -373,16 +392,39 @@
       raf = 0;
       const p = progressFromScroll();
       syncChrome(p);
-      const index = reduceMotion
-        ? FRAME_COUNT - 1
-        : Math.round(p * (FRAME_COUNT - 1));
-      ensureAround(index);
-      if (index !== current) {
-        current = index;
-        paint(index);
+      const mobile = isMobileHero();
+      let index;
+      let mobileZoom = 1;
+      let mobileBlend = 1;
+      if (reduceMotion) {
+        index = FRAME_COUNT - 1;
+      } else if (mobile) {
+        // Hold the portrait opening frame, zoom it gently, then blend into
+        // the original sequence. Frame 30 is the first clearly open-gate shot.
+        const zoomEnd = 0.12;
+        const blendEnd = 0.18;
+        const gateOpenProgress = 0.48;
+        if (p < zoomEnd) {
+          index = 0;
+          mobileZoom = 1 + 0.22 * (p / zoomEnd);
+          mobileBlend = 0;
+        } else if (p < blendEnd) {
+          index = 1;
+          mobileZoom = 1.22;
+          mobileBlend = (p - zoomEnd) / (blendEnd - zoomEnd);
+        } else if (p < gateOpenProgress) {
+          const t = (p - blendEnd) / (gateOpenProgress - blendEnd);
+          index = 1 + Math.round(t * 28);
+        } else {
+          const t = (p - gateOpenProgress) / (1 - gateOpenProgress);
+          index = 29 + Math.round(t * (FRAME_COUNT - 1 - 29));
+        }
       } else {
-        paint(index);
+        index = Math.round(p * (FRAME_COUNT - 1));
       }
+      ensureAround(index);
+      if (index !== current) current = index;
+      paint(index, mobileZoom, mobileBlend);
     };
 
     const kick = () => {
