@@ -33,6 +33,7 @@
   }
 
   /* —— Specialty marquee: seamless pixel scroll (exit right / enter left) —— */
+  const mobileLayout = window.matchMedia("(max-width: 899px)");
   const specialtyTrack = document.getElementById("specialtyTrack");
   const specialtyRoot =
     document.getElementById("specialtyMarquee") ||
@@ -105,6 +106,11 @@
     };
 
     const boot = () => {
+      if (mobileLayout.matches) {
+        cancelAnimationFrame(rafId);
+        specialtyTrack.style.transform = "none";
+        return;
+      }
       measure();
       if (reduceMotion) {
         specialtyTrack.style.transform = "none";
@@ -137,6 +143,7 @@
       });
     });
     window.setTimeout(boot, 1500);
+    mobileLayout.addEventListener("change", boot);
 
     specialtyRoot.addEventListener("pointerdown", () => {
       holding = true;
@@ -194,7 +201,7 @@
     const IMAGE_COUNT = FRAME_COUNT + 1; // Mobile index 0 is the portrait poster
     const LOOKAHEAD = 10;
     const MAX_INFLIGHT = 4;
-    const MOBILE_FIRST_FRAME = "assets/hero-frames/f-001-mobile.jpg";
+    const MOBILE_FIRST_FRAME = "assets/hero-frames/f-001-mobile.webp";
     const isMobileHero = () =>
       window.matchMedia("(max-width: 899px)").matches;
     const frameUrl = (i) => {
@@ -215,6 +222,7 @@
     const loading = new Set();
     const queue = [];
     let inflight = 0;
+    let generation = 0;
     let current = -1;
     let raf = 0;
     let ctx = null;
@@ -223,8 +231,10 @@
     let lastFrameMix = 0;
 
     const setScrollHeight = () => {
-      const travel = (isMobileHero() ? FRAME_COUNT : FRAME_COUNT - 1) * pxPerFrame();
-      scrollRoot.style.height = `${Math.round(window.innerHeight + travel)}px`;
+      const mobile = isMobileHero();
+      const travel = mobile && reduceMotion ? 0 : (mobile ? FRAME_COUNT : FRAME_COUNT - 1) * pxPerFrame();
+      const viewportHeight = mobile ? (pin?.clientHeight || window.innerHeight) : window.innerHeight;
+      scrollRoot.style.height = `${Math.round(viewportHeight + travel)}px`;
     };
     setScrollHeight();
 
@@ -234,6 +244,8 @@
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
         const w = pin?.clientWidth || window.innerWidth;
         const h = pin?.clientHeight || window.innerHeight;
+        if (isMobileHero() && current >= 0 && canvas.width === Math.round(w * dpr) && canvas.height === Math.round(h * dpr)) return;
+        if (isMobileHero() && current >= 0) { canvas.style.visibility = "hidden"; if (frameEl) frameEl.hidden = false; }
         canvas.width = Math.round(w * dpr);
         canvas.height = Math.round(h * dpr);
         canvas.style.width = `${w}px`;
@@ -272,6 +284,7 @@
       ctx.globalAlpha = alpha;
       ctx.drawImage(img, dx, dy, dw, dh);
       ctx.globalAlpha = 1;
+      if (isMobileHero() || canvas.style.visibility === "hidden") canvas.style.visibility = "visible";
     };
 
     const nearestReady = (index) => {
@@ -315,6 +328,8 @@
         } else {
           // If the requested frame is still loading, keep the latest earlier
           // video frame on screen instead of snapping back to the poster.
+          // Preserve the last painted mobile frame on rapid forward/reverse jumps.
+          if (canvas.style.visibility === "visible") return;
           let previousIndex = index - 1;
           while (previousIndex > 0 &&
             !(images[previousIndex]?.complete && images[previousIndex].naturalWidth)) {
@@ -353,7 +368,9 @@
         const img = images[i] || new Image();
         img.decoding = "async";
         images[i] = img;
+        const token = generation;
         const done = () => {
+          if (token !== generation) return;
           loading.delete(i);
           inflight = Math.max(0, inflight - 1);
           if (current < 0) current = 0;
@@ -394,6 +411,18 @@
     };
 
     const ensureAround = (index) => {
+      if (isMobileHero()) {
+        if (index !== current) queue.length = 0;
+        enqueue(index, true);
+        if (!reduceMotion) {
+          for (let d = 1; d <= 6; d++) enqueue(index + d, false);
+          for (let d = 1; d <= 3; d++) enqueue(index - d, false);
+        }
+        for (let i = 1; i < images.length; i++) {
+          if (Math.abs(i - index) > 24 && !loading.has(i)) images[i] = undefined;
+        }
+        return;
+      }
       enqueue(index, true);
       for (let d = 1; d <= LOOKAHEAD; d++) {
         if (index + d < images.length) enqueue(index + d, d <= 3);
@@ -404,6 +433,12 @@
     // First paint ASAP from the already-in-HTML poster, then progressive frames
     if (frameEl) {
       const bindPoster = () => {
+        if (isMobileHero() && frameEl.naturalWidth) {
+          images[0] = frameEl;
+          if (current <= 0) { current = 0; paint(0); }
+          else paint(current, lastMobileZoom, lastMobileBlend, lastFrameMix);
+          return;
+        }
         const poster = new Image();
         poster.src = frameEl.currentSrc || frameEl.src;
         images[0] = poster;
@@ -413,10 +448,11 @@
       if (frameEl.complete && frameEl.naturalWidth) bindPoster();
       else frameEl.addEventListener("load", bindPoster, { once: true });
     }
-    enqueue(0, true);
+    if (!isMobileHero() || !frameEl) enqueue(0, true);
 
     const progressFromScroll = () => {
-      const travel = Math.max(1, scrollRoot.offsetHeight - window.innerHeight);
+      const viewportHeight = isMobileHero() ? (pin?.clientHeight || window.innerHeight) : window.innerHeight;
+      const travel = Math.max(1, scrollRoot.offsetHeight - viewportHeight);
       return clamp01(-scrollRoot.getBoundingClientRect().top / travel);
     };
 
@@ -453,7 +489,7 @@
           frameMix = framePosition - index;
           mobileZoom = 1;
           mobileBlend = clamp01(p / 0.035);
-          enqueue(index + 1, true);
+          // The mobile queue prioritizes the requested frame before neighbors.
         }
         lastMobileZoom = mobileZoom;
         lastMobileBlend = mobileBlend;
@@ -461,6 +497,7 @@
       } else {
         index = Math.round(p * (FRAME_COUNT - 1));
       }
+      if (mobile && reduceMotion) { lastMobileBlend = 1; lastFrameMix = 0; }
       ensureAround(index);
       if (index !== current) current = index;
       paint(index, mobileZoom, mobileBlend, lastFrameMix);
@@ -470,6 +507,15 @@
       if (!raf) raf = requestAnimationFrame(tick);
     };
 
+    // A cross-breakpoint resize must not reuse differently indexed source images.
+    mobileLayout.addEventListener("change", () => {
+      generation++;
+      queue.length = 0; loading.clear(); images.fill(undefined); inflight = 0;
+      current = -1; lastMobileZoom = 1; lastMobileBlend = 1; lastFrameMix = 0;
+      if (canvas) canvas.style.visibility = "hidden";
+      if (frameEl) frameEl.hidden = false;
+      setScrollHeight(); enqueue(0, true); kick();
+    });
     window.addEventListener("scroll", kick, { passive: true });
     window.addEventListener("touchmove", kick, { passive: true });
     window.addEventListener(
@@ -483,7 +529,9 @@
 
     // Warm a few early frames after first paint without saturating the network
     const warm = () => {
-      for (let i = 1; i <= 12; i++) enqueue(i, false);
+      if (isMobileHero()) {
+        if (!reduceMotion && current <= 2) for (let i = 1; i <= 6; i++) enqueue(i, false);
+      } else for (let i = 1; i <= 12; i++) enqueue(i, false);
     };
     if ("requestIdleCallback" in window) {
       requestIdleCallback(warm, { timeout: 1200 });
@@ -500,6 +548,7 @@
   if (!reduceMotion) {
     document.querySelectorAll(".tilt-3d").forEach((el) => {
       if (el.closest(".hero-pin")) return;
+      if (mobileLayout.matches && el.closest("#home, #experience")) return;
       const strength = Number(el.dataset.tiltStrength || 8);
       const max = Math.min(Math.max(strength, 4), 18);
       const pop = el.classList.contains("spec-item") ? 28 : 12;
