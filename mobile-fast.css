@@ -2841,3 +2841,54 @@ h1, h2, h3 {
   .nakhl-experience-film.is-playing .nakhl-film-pause { display:block; }
   .nakhl-film-toggle:focus-visible { outline:2px solid #ead2a3; outline-offset:3px; }
 }
+
+/* Signature smile deck v2 — a single 2D composite card, mobile only. */
+@media (max-width: 899px) {
+  #home .nakhl-mobile-gallery { padding-bottom:30px; }
+  #home .nakhl-deck-v2 {
+    position:relative; isolation:isolate; display:block; box-sizing:border-box;
+    width:min(calc(100% - 78px),345px); aspect-ratio:4/5; margin:34px auto 19px;
+    touch-action:pan-y; user-select:none; -webkit-user-select:none; outline:none;
+  }
+  #home .nakhl-deck-v2:focus-visible { outline:2px solid #e8c994; outline-offset:9px; border-radius:25px; }
+  #home .nakhl-deck-card {
+    position:absolute; inset:0; display:block; overflow:hidden; isolation:isolate;
+    border-radius:25px; border:1px solid #e7d0a6a8; background:#153f36;
+    box-shadow:0 12px 27px #061e1960; color:#fff9ed; text-decoration:none;
+    transform-origin:50% 50%; pointer-events:none; user-select:none; -webkit-user-select:none;
+    -webkit-tap-highlight-color:transparent;
+    transition:transform 540ms cubic-bezier(.22,.75,.22,1);
+  }
+  #home .nakhl-deck-card img {
+    display:block; position:absolute; inset:0; width:100%; height:100%; object-fit:cover;
+    object-position:center; pointer-events:none; margin:0; border:0; border-radius:0;
+  }
+  #home .nakhl-deck-card::after {
+    content:""; position:absolute; inset:0; pointer-events:none;
+    background:linear-gradient(180deg,transparent 35%,#092c2670 58%,#092b27f2 87%,#092b27 100%);
+  }
+  #home .nakhl-deck-copy {
+    position:absolute; bottom:0; inset-inline:0; z-index:1; padding:16px 19px 17px;
+    text-align:right; color:#fff9ed; pointer-events:none;
+  }
+  #home .nakhl-deck-copy h3 { margin:0 0 5px; font-size:clamp(20px,5.6vw,27px); line-height:1.55; color:#fff6e2; font-weight:800; }
+  #home .nakhl-deck-copy p { margin:0 0 11px; font-size:clamp(11px,3.35vw,13.5px); line-height:1.75; color:#eef1e8; }
+  #home .nakhl-deck-link { display:flex; align-items:center; justify-content:space-between; color:#efd3a1; font-size:12px; font-weight:700; padding-top:9px; border-top:1px solid #ebd6b34d; }
+  #home .nakhl-deck-link > span { font-size:19px; line-height:1; }
+  #home .nakhl-deck-card[data-slot="0"] { z-index:3; transform:translate3d(var(--drag-x,0px),0,0) rotate(var(--drag-angle,0deg)) scale(1); pointer-events:auto; }
+  #home .nakhl-deck-card[data-slot="1"] { z-index:2; transform:translate3d(15px,-12px,0) rotate(4deg) scale(.965); }
+  #home .nakhl-deck-card[data-slot="2"] { z-index:1; transform:translate3d(-17px,-17px,0) rotate(-4deg) scale(.93); }
+  #home .nakhl-deck-card.is-dragging { transition:none; }
+  #home .nakhl-deck-card.is-leaving {
+    z-index:4; transform:translate3d(var(--exit-x,-41%),-3px,0) rotate(var(--exit-angle,-9deg)) scale(.98);
+    transition:transform 290ms cubic-bezier(.25,.65,.3,1);
+  }
+  #home .nakhl-deck-v2.is-moving .nakhl-deck-card { pointer-events:none; }
+  #home .nakhl-deck-card:focus-visible { outline:2px solid #e8c994; outline-offset:-4px; }
+  #home .nakhl-deck-indicators { display:flex; justify-content:center; align-items:center; gap:7px; height:12px; margin:0 auto; position:relative; }
+  #home .nakhl-deck-indicators i { width:5px; height:5px; border-radius:20px; background:#f6e8ce66; transition:width 250ms ease,background 250ms ease; }
+  #home .nakhl-deck-indicators i.is-current { width:19px; background:#eac58c; }
+}
+@media (max-width: 899px) and (prefers-reduced-motion: reduce) {
+  #home .nakhl-deck-card, #home .nakhl-deck-card.is-leaving, #home .nakhl-deck-indicators i { transition:none; }
+}
