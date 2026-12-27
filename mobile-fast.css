@@ -2892,3 +2892,23 @@ h1, h2, h3 {
 @media (max-width: 899px) and (prefers-reduced-motion: reduce) {
   #home .nakhl-deck-card, #home .nakhl-deck-card.is-leaving, #home .nakhl-deck-indicators i { transition:none; }
 }
+
+/* User reference poster art: short Persian titles, original graphic composition. */
+@media (max-width: 899px) {
+  #home .nakhl-deck-card.nakhl-deck-reference-family::after { background:linear-gradient(180deg,#121a1a74 0%,transparent 29%); }
+  #home .nakhl-deck-reference-family .nakhl-deck-copy { top:0; bottom:auto; text-align:center; padding:16px 7px 8px; }
+  #home .nakhl-deck-reference-family .nakhl-deck-copy h3 { margin:0; color:#fff; font-size:clamp(18px,5vw,25px); text-shadow:0 2px 6px #0008; }
+  #home .nakhl-deck-card.nakhl-deck-reference-aesthetic::after { background:linear-gradient(180deg,transparent 58%,#23110b22 70%,#29180cba 100%); }
+  #home .nakhl-deck-reference-aesthetic .nakhl-deck-copy { padding:13px 17px 18px; }
+  #home .nakhl-deck-reference-aesthetic .nakhl-deck-copy h3 { margin:0; color:white; font-size:clamp(23px,6.6vw,32px); text-shadow:0 1px 5px #0006; }
+  #home .nakhl-deck-reference-aesthetic .nakhl-deck-copy p { margin:0; color:#fff8ef; font-size:clamp(12px,3.8vw,15px); }
+  #home .nakhl-deck-card.nakhl-deck-reference-care::after { display:none; }
+  #home .nakhl-deck-reference-care { background:#e4c4a4; }
+  #home .nakhl-deck-cost-labels {
+    position:absolute; z-index:1; top:42.4%; left:2%; right:2%; transform:translateY(-50%);
+    display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:0;
+    align-items:center; text-align:center; color:#514237; pointer-events:none;
+  }
+  #home .nakhl-deck-cost-labels span { font-size:clamp(9px,2.7vw,12px); font-weight:800; white-space:nowrap; direction:rtl; line-height:1.6; }
+  #home .nakhl-deck-cost-note { position:absolute; z-index:2; top:8%; right:0; left:0; text-align:center; color:#684e3b; font-size:11px; font-weight:700; pointer-events:none; }
+}
