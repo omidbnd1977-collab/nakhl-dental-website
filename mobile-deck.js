@@ -9,8 +9,8 @@
   if (cards.length < 2) return;
   const mobile = matchMedia('(max-width: 899px)');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const INTERVAL = 2000, LEAVE = 290, SETTLE = 550;
-  let active=0, visible=false, moving=false, drag=null, timer=0, nextAt=0, phase=0, finish=0, suppressClick=0;
+  const INTERVAL = 2000, DURATION = 800;
+  let active=0, visible=false, moving=false, drag=null, timer=0, nextAt=0, finish=0, suppressClick=0;
   const now=()=>performance.now();
   const mod=n=>(n%cards.length+cards.length)%cards.length;
   const canRun=()=>mobile.matches && visible && !document.hidden && !reduced.matches && !drag && !stage.matches(':focus-visible') && !cards.some(c=>c.matches(':focus-visible'));
@@ -34,7 +34,8 @@
     card.classList.remove('is-dragging');
     card.style.removeProperty('--drag-x');card.style.removeProperty('--drag-angle');
   }
-  function step(dir){
+  // One continuous compositor animation: no midpoint timeout or transition restart.
+  function step(dir, displacement=0){
     if(moving||!mobile.matches){schedule(true);return;}
     clear();
     nextAt=now()+INTERVAL;
@@ -46,23 +47,29 @@
     }
     moving=true;stage.classList.add('is-moving');
     const sign=dir===1?-1:1;
-    out.style.setProperty('--exit-x',sign*41+'%');
-    out.style.setProperty('--exit-angle',sign*9+'deg');
+    const target=mod(cards.indexOf(out)-active);
+    const end=target===1 ? {x:15,y:-12,angle:4,scale:.965} : {x:-17,y:-17,angle:-4,scale:.93};
+    const start=Math.max(-120,Math.min(120,displacement));
+    const vars={'--arc-sign':sign,'--arc-start-x':start+'px','--arc-start-angle':start*.075+'deg',
+      '--arc-end-x':end.x+'px','--arc-end-y':end.y+'px','--arc-end-angle':end.angle+'deg',
+      '--arc-end-scale':end.scale,'--arc-z':3-target};
+    Object.entries(vars).forEach(([key,value])=>out.style.setProperty(key,String(value)));
     out.classList.remove('is-dragging');
-    out.classList.add('is-leaving');
+    out.classList.add('is-cycling');
     out.style.removeProperty('--drag-x');out.style.removeProperty('--drag-angle');
-    out.setAttribute('aria-hidden','true');out.tabIndex=-1;
-    slotCards(out);
+    slotCards();
     if(focused) cards[active].focus({preventScroll:true});
-    phase=setTimeout(()=>{
-      out.dataset.slot=String(mod(cards.indexOf(out)-active));
-      out.classList.remove('is-leaving');
-      out.style.removeProperty('--exit-x');out.style.removeProperty('--exit-angle');
-      finish=setTimeout(()=>{
-        moving=false; stage.classList.remove('is-moving');
-        slotCards();schedule();
-      },SETTLE);
-    },LEAVE);
+    let settled=false;
+    const settle=()=>{
+      if(settled)return;
+      settled=true;clearTimeout(finish);out.removeEventListener('animationend',onEnd);
+      out.classList.remove('is-cycling');
+      Object.keys(vars).forEach(key=>out.style.removeProperty(key));
+      moving=false;stage.classList.remove('is-moving');schedule();
+    };
+    const onEnd=e=>{if(e.target===out&&e.animationName==='nakhlDeckFluid')settle();};
+    out.addEventListener('animationend',onEnd);
+    finish=setTimeout(settle,DURATION+80);
   }
   stage.addEventListener('pointerdown',e=>{
     if(!mobile.matches||moving||drag||!e.isPrimary||(e.pointerType==='mouse'&&e.button!==0))return;
@@ -89,7 +96,7 @@
     if(!drag||drag.id!==e.pointerId)return;
     const d=drag;drag=null;
     if(stage.hasPointerCapture?.(e.pointerId))stage.releasePointerCapture(e.pointerId);
-    if(d.horizontal){suppressClick=now()+450;if(!cancel&&Math.abs(d.dx)>=35){step(d.dx<0?1:-1);return;}}
+    if(d.horizontal){suppressClick=now()+450;if(!cancel&&Math.abs(d.dx)>=35){step(d.dx<0?1:-1,d.dx);return;}}
     resetDrag(d.card);schedule(true);
   }
   stage.addEventListener('pointerup',e=>end(e));
