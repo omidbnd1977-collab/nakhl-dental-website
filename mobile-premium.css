@@ -330,16 +330,15 @@
   }
 }
 
-/* Mobile-only signature deck: layered, tactile and cinematic. */
+/* Mobile-only signature deck: uninterrupted, touch-responsive motion. */
 @media (max-width: 899px) {
   #home .nakhl-mobile-gallery {
-    padding-top:50px; padding-bottom:36px;
+    padding-top:50px; padding-bottom:30px;
     background:radial-gradient(ellipse at 70% 41%,#365d4d 0%,transparent 55%),linear-gradient(180deg,#153d36,#0c2e2a 100%);
   }
   #home .nakhl-mobile-gallery::before { opacity:.23; }
-  #home .nakhl-chapter-heading { text-align:center; margin:0 auto; padding:0 24px; }
-  #home .nakhl-chapter-heading h2 { line-height:1.55; }
-  #home .nakhl-chapter-heading p { max-width:32rem; margin-inline:auto; margin-bottom:13px; }
+  #home .nakhl-chapter-heading { text-align:center; margin:0 auto 13px; padding:0 24px; }
+  #home .nakhl-chapter-heading h2 { line-height:1.55; margin:0; }
   #home .nakhl-gallery-strip.is-stack {
     display:grid; grid-template-columns:minmax(0,1fr); position:relative; isolation:isolate;
     width:min(100%,440px); margin:0 auto; padding:29px 44px 25px; box-sizing:border-box;
@@ -351,66 +350,54 @@
     border-radius:27px; background:linear-gradient(153deg,#2c5146,#173c34);
     border:1px solid #e6ce9c9e; box-shadow:0 13px 30px #071b1760;
     transform-origin:50% 62%; pointer-events:none; user-select:none;
-    transition:transform 840ms cubic-bezier(.22,.75,.22,1),opacity 700ms ease;
+    transition:transform 1080ms cubic-bezier(.25,.68,.26,1), opacity 850ms ease;
     backface-visibility:hidden;
   }
   #home .nakhl-gallery-strip.is-stack .nakhl-gallery-card[data-slot="0"] {
-    z-index:5; transform:translate3d(0,0,0) rotate(0deg) scale(1);
+    z-index:5; transform:translate3d(var(--deck-drag-x,0px),0,0) rotate(var(--deck-drag-angle,0deg)) rotateY(0deg) scale(1);
     opacity:1; pointer-events:auto;
   }
   #home .nakhl-gallery-strip.is-stack .nakhl-gallery-card[data-slot="1"] {
-    z-index:4; transform:translate3d(15px,-10px,0) rotate(5deg) scale(.965); opacity:1;
+    z-index:4; transform:translate3d(15px,-10px,0) rotate(5deg) rotateY(0deg) scale(.965); opacity:1;
   }
   #home .nakhl-gallery-strip.is-stack .nakhl-gallery-card[data-slot="2"] {
-    z-index:3; transform:translate3d(-17px,-17px,0) rotate(-5deg) scale(.935); opacity:1;
+    z-index:3; transform:translate3d(-17px,-17px,0) rotate(-5deg) rotateY(0deg) scale(.935); opacity:1;
   }
   #home .nakhl-gallery-strip.is-stack .nakhl-gallery-card[data-slot="3"] {
-    z-index:2; transform:translate3d(24px,-23px,0) rotate(8deg) scale(.88); opacity:.92;
+    z-index:2; transform:translate3d(24px,-23px,0) rotate(8deg) rotateY(0deg) scale(.88); opacity:.92;
   }
-  #home .nakhl-gallery-strip.is-stack .nakhl-gallery-card.is-exiting {
-    pointer-events:none; animation:nakhlDeckSendBack 840ms cubic-bezier(.3,.7,.25,1) both;
+  #home .nakhl-gallery-strip.is-stack .nakhl-gallery-card.is-dragging { transition:none; cursor:grabbing; }
+  #home .nakhl-gallery-strip.is-stack .nakhl-gallery-card.is-exiting,
+  #home .nakhl-gallery-strip.is-stack .nakhl-gallery-card.is-entering { pointer-events:none; transition:none; will-change:transform; }
+  #home .nakhl-gallery-strip.is-stack .nakhl-gallery-card.is-exiting { animation:nakhlDeckOut 1080ms linear both; }
+  #home .nakhl-gallery-strip.is-stack .nakhl-gallery-card.is-entering { animation:nakhlDeckIn 1080ms linear both; }
+  /* One continuous arc; layer change happens as the card turns nearly edge-on.
+     No repeated position, no opacity jump, and final keyframe matches its slot. */
+  @keyframes nakhlDeckOut {
+    0% { z-index:6; transform:translate3d(var(--deck-start-x,0px),0,0) rotate(var(--deck-start-angle,0deg)) rotateY(0deg) scale(1); opacity:1; animation-timing-function:cubic-bezier(.26,.64,.64,1); }
+    22% { z-index:6; transform:translate3d(-39%,3px,0) rotate(-9deg) rotateY(-27deg) scale(.97); opacity:1; }
+    44% { z-index:6; transform:translate3d(-55%,-6px,0) rotate(-13deg) rotateY(-78deg) scale(.93); opacity:.97; }
+    45% { z-index:2; transform:translate3d(-54.5%,-7px,0) rotate(-13deg) rotateY(-79deg) scale(.928); opacity:.969; }
+    67% { z-index:2; transform:translate3d(-26%,-18px,0) rotate(-5deg) rotateY(-32deg) scale(.895); opacity:.95; animation-timing-function:cubic-bezier(.25,.5,.5,1); }
+    100% { z-index:2; transform:translate3d(24px,-23px,0) rotate(8deg) rotateY(0deg) scale(.88); opacity:.92; }
   }
-  @keyframes nakhlDeckSendBack {
-    0% { z-index:6; transform:translate3d(0,0,0) rotate(0deg) scale(1); opacity:1; }
-    38% { z-index:6; transform:translate3d(-44%,8px,0) rotate(-14deg) rotateY(-12deg) scale(.94); opacity:1; }
-    39% { z-index:1; transform:translate3d(-44%,8px,0) rotate(-14deg) rotateY(-12deg) scale(.94); opacity:.82; }
-    100% { z-index:1; transform:translate3d(24px,-23px,0) rotate(8deg) scale(.88); opacity:.92; }
+  @keyframes nakhlDeckIn {
+    0% { z-index:2; transform:translate3d(24px,-23px,0) rotate(8deg) rotateY(0deg) scale(.88); opacity:.92; animation-timing-function:cubic-bezier(.26,.64,.64,1); }
+    25% { z-index:2; transform:translate3d(36%,-17px,0) rotate(11deg) rotateY(34deg) scale(.90); opacity:.95; }
+    46% { z-index:2; transform:translate3d(54%,-7px,0) rotate(13deg) rotateY(78deg) scale(.93); opacity:.97; }
+    47% { z-index:6; transform:translate3d(53.8%,-6px,0) rotate(13deg) rotateY(79deg) scale(.932); opacity:.971; }
+    73% { z-index:6; transform:translate3d(29%,3px,0) rotate(7deg) rotateY(23deg) scale(.98); opacity:1; animation-timing-function:cubic-bezier(.25,.5,.5,1); }
+    100% { z-index:5; transform:translate3d(0,0,0) rotate(0deg) rotateY(0deg) scale(1); opacity:1; }
   }
-  #home .nakhl-gallery-strip.is-stack .nakhl-gallery-card picture {
-    position:relative; aspect-ratio:1/1; border-radius:25px 25px 0 0; overflow:hidden;
-  }
-  #home .nakhl-gallery-strip.is-stack .nakhl-gallery-card picture::after {
-    content:""; position:absolute; inset:0; pointer-events:none;
-    background:linear-gradient(180deg,transparent 65%,#102d2535);
-  }
+  #home .nakhl-gallery-strip.is-stack .nakhl-gallery-card picture { position:relative; aspect-ratio:1/1; border-radius:25px 25px 0 0; overflow:hidden; }
+  #home .nakhl-gallery-strip.is-stack .nakhl-gallery-card picture::after { content:""; position:absolute; inset:0; pointer-events:none; background:linear-gradient(180deg,transparent 65%,#102d2535); }
   #home .nakhl-gallery-strip.is-stack .nakhl-gallery-card img { object-position:center; }
   #home .nakhl-gallery-strip.is-stack .nakhl-gallery-info { padding:15px 16px 16px; }
   #home .nakhl-gallery-strip.is-stack .nakhl-gallery-info h3 { font-size:clamp(17px,5vw,22px); margin-bottom:5px; }
   #home .nakhl-gallery-strip.is-stack .nakhl-gallery-info p { min-height:3.5em; margin-bottom:10px; }
   #home .nakhl-gallery-strip.is-stack .nakhl-gallery-info > span { padding-top:10px; color:#f1d59e; }
-  #home .nakhl-deck-controls:not([hidden]) {
-    position:relative; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between;
-    width:min(calc(100% - 48px),350px); margin:0 auto; gap:9px;
-  }
-  #home .nakhl-deck-nav { display:flex; gap:8px; align-items:center; direction:rtl; }
-  #home .nakhl-deck-controls button {
-    display:inline-flex; align-items:center; justify-content:center; min-width:44px; min-height:44px;
-    border-radius:999px; border:1px solid #e7cda47a; background:#264c40; color:#f8e6c6;
-    font:inherit; font-size:16px; cursor:pointer;
-  }
-  #home .nakhl-deck-controls .nakhl-deck-pause { padding:0 13px; font-size:12px; }
-  #home .nakhl-deck-count { color:#f5e1bc; font-size:13px; font-variant-numeric:tabular-nums; min-width:40px; text-align:center; }
-  #home .nakhl-gallery-hint { text-align:center; margin-top:14px; }
-  #home .nakhl-deck-controls button:focus-visible { outline:2px solid #f1d59e; outline-offset:3px; }
-  @media (max-width: 350px) {
-    #home .nakhl-gallery-strip.is-stack { padding-inline:33px; }
-    #home .nakhl-deck-controls:not([hidden]) { width:calc(100% - 36px); }
-  }
-  @media (prefers-reduced-motion: reduce) {
+  @media (max-width:350px) { #home .nakhl-gallery-strip.is-stack { padding-inline:33px; } }
+  @media (prefers-reduced-motion:reduce) {
     #home .nakhl-gallery-strip.is-stack .nakhl-gallery-card { transition:none !important; animation:none !important; }
   }
-}
-@media (max-width: 899px) {
-  #home .nakhl-gallery-note { position:relative; text-align:center; font-size:11px; color:#bacbc2; margin:4px 24px 0; }
-  #home .nakhl-deck-controls button:disabled { opacity:.75; cursor:default; }
 }
