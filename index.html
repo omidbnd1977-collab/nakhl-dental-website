@@ -651,5 +651,13 @@
       setup(); syncButton();
     })();
   </script>
+  <!-- Clinic portal demo: normal visitors never load or activate this script. -->
+  <script>
+    if (new URLSearchParams(location.search).get('portal-demo') === '1') {
+      const portalPreview = document.createElement('script');
+      portalPreview.src = 'portal-preview.js?v=1';
+      document.body.appendChild(portalPreview);
+    }
+  </script>
 </body>
 </html>
