@@ -207,3 +207,125 @@
     #home .mobile-services-note[hidden] { display:block !important; font-size:12px; color:var(--mobile-muted); }
   }
 }
+
+/* Botanical cinema — only the post-Hero mobile landing. */
+@media (max-width: 899px) {
+  #home .landing-banner {
+    position:relative; isolation:isolate; padding:24px 18px 38px;
+    background:#f7f4ed;
+  }
+  #home .landing-banner::before {
+    content:""; position:absolute; z-index:-1; inset:-7% 0 -7%; pointer-events:none;
+    background:linear-gradient(180deg,#f7f4ed12 0%,#f7f4ed66 56%,#f7f4ed 99%),url("assets/images/nakhl-palm-ivory.webp") center top/cover no-repeat;
+  }
+  #home .landing-banner-media {
+    height:clamp(265px,80vw,460px); margin-inline:0; border-radius:110px 110px 25px 25px;
+    border:1px solid #fff9; box-shadow:0 16px 38px #123b3424;
+  }
+  #home .landing-banner-media img { object-position:center 42%; }
+  #home .landing-banner-veil { background:linear-gradient(180deg,transparent 58%,#143c3426); }
+  #home .landing-banner-copy { padding:29px 5px 0; }
+  #home .landing-banner-copy::before { opacity:.64; inset:0 -18px -38px; }
+  #home .landing-kicker { color:#745832; font-weight:700; }
+  #home .landing-banner-copy h2 { font-size:clamp(32px,9vw,45px); line-height:1.55; }
+  #home .landing-lead { color:#415b54; font-size:15px; }
+  #home .landing-cta .btn-crystal-gold {
+    min-height:56px; border-radius:999px; background:linear-gradient(115deg,#113e38,#245a50);
+    box-shadow:0 7px 22px #143c342b; border-color:#24564e;
+  }
+  #home .specialty {
+    border:0; padding:28px 0 34px;
+    background:linear-gradient(180deg,#f7f4ed,#e0e8da);
+  }
+  #home .specialty-head { margin-bottom:16px; }
+  #home .specialty-copy h2 { font-size:clamp(23px,6.2vw,32px); }
+  #home .spec-item { border-color:#f8f6ee; box-shadow:0 5px 14px #143c3410; background:#fffdf7; }
+  #home .mobile-marquee-toggle[hidden] { background:#f5f7f0; border-color:#a2b9ae; }
+
+  /* Independent, touch-scroll gallery; the existing marquee is unchanged. */
+  #home .nakhl-mobile-gallery {
+    display:block !important; color:#f7f3e8; position:relative; overflow:hidden;
+    padding:48px 0 30px;
+    background:linear-gradient(180deg,#e0e8da 0,#e0e8da 1px,#153d36 32px,#0c2e2a 100%);
+  }
+  #home .nakhl-mobile-gallery::before {
+    content:""; position:absolute; inset:32px 0 0; pointer-events:none; opacity:.17;
+    background:url("assets/images/nakhl-palm-ivory.webp") left top/100% auto no-repeat;
+    mix-blend-mode:luminosity; mask-image:linear-gradient(#000,transparent 70%);
+    -webkit-mask-image:linear-gradient(#000,transparent 70%);
+  }
+  #home .nakhl-chapter-heading { position:relative; padding:0 24px; max-width:42rem; }
+  #home .nakhl-chapter-heading h2 {
+    color:#f5e5c7; margin:0 0 11px; font-size:clamp(26px,7vw,37px); line-height:1.6;
+  }
+  #home .nakhl-chapter-heading p { color:#d5e0d8; margin:0 0 24px; font-size:14px; line-height:1.9; }
+  #home .nakhl-gallery-strip {
+    position:relative; display:flex; gap:14px; overflow-x:auto; overflow-y:hidden; direction:rtl;
+    padding:0 24px 17px; scroll-snap-type:x mandatory; scroll-padding-inline:24px;
+    overscroll-behavior-inline:contain; scrollbar-width:thin; scrollbar-color:#a89367 transparent;
+    -webkit-overflow-scrolling:touch;
+  }
+  #home .nakhl-gallery-card {
+    flex:0 0 clamp(232px,76vw,350px); min-width:0; overflow:hidden; scroll-snap-align:start;
+    display:flex; flex-direction:column; color:#fff9ed; text-decoration:none; border-radius:24px;
+    border:1px solid #d9c69661; background:#24483f; box-shadow:0 5px 15px #091c1926;
+  }
+  #home .nakhl-gallery-card picture { display:block; aspect-ratio:4/4.5; overflow:hidden; background:#c7cdbc; }
+  #home .nakhl-gallery-card img { width:100%; height:100%; object-fit:cover; display:block; }
+  #home .nakhl-gallery-info { padding:17px 18px 18px; display:flex; flex-direction:column; flex:1; }
+  #home .nakhl-gallery-info h3 { color:#f4e3bf; font-size:19px; margin:0 0 6px; line-height:1.6; }
+  #home .nakhl-gallery-info p { color:#e0e8df; font-size:13px; line-height:1.75; margin:0 0 14px; }
+  #home .nakhl-gallery-info > span { display:flex; justify-content:space-between; align-items:center; gap:10px; font-size:13px; font-weight:700; color:#f5dfa8; padding-top:11px; border-top:1px solid #ffffff24; margin-top:auto; }
+  #home .nakhl-gallery-hint { position:relative; color:#c8d6cf; font-size:12px; margin:8px 24px 0; }
+  #home .nakhl-gallery-strip:focus-visible, #home .nakhl-gallery-card:focus-visible { outline:2px solid #e3c484; outline-offset:-3px; }
+
+  /* Authentic clinic photography, re-framed as an editorial spread. */
+  #experience { padding:44px 0 42px; background:linear-gradient(180deg,#e0e6d9,#f7f4ed 40%,#f7f4ed); }
+  #experience .experience-grid { width:calc(100% - 40px); gap:21px; }
+  #experience .experience-visual { margin:0 0 5px; }
+  #experience .experience-main { border-radius:70px 70px 20px 20px; border:1px solid #fff7; box-shadow:0 10px 24px #123c3420; }
+  #experience .experience-main img { height:clamp(235px,70vw,410px); object-position:center; }
+  #experience .experience-round { position:relative; inset:auto; margin:-42px 14px 0 auto; width:39%; max-width:165px; border-radius:17px; border:5px solid #f7f4ed; box-shadow:0 8px 23px #123c3427; }
+  #experience .experience-round img { aspect-ratio:4/5; display:block; }
+  #experience .experience-visual .orb, #experience .crystal-sheen { display:none; }
+  #experience .experience-copy h2 { font-size:clamp(26px,7vw,36px); }
+  #experience .feature-list { gap:10px; }
+  #experience .feature-item { padding:15px; background:#ffffffae; border:1px solid #d8ded2; border-radius:18px; }
+  #experience .feature-item .crystal-ico { flex-shrink:0; background:#1b534a; }
+  #experience .experience-copy .btn { display:inline-flex; justify-content:center; width:100%; margin:0 0 9px; border-radius:999px; }
+
+  /* Final, focused consultation CTA, not a change to the footer. */
+  .nakhl-mobile-booking {
+    display:block !important; isolation:isolate; position:relative; overflow:hidden; text-align:center;
+    padding:45px 24px 52px; color:#fff7e9;
+    background:linear-gradient(145deg,#173e35f0,#0b2b26f7),url("assets/images/nakhl-palm-ivory.webp") center/cover no-repeat;
+  }
+  .nakhl-mobile-booking::before { content:""; position:absolute; z-index:-1; pointer-events:none; inset:0; background:url("assets/images/nakhl-palm-ivory.webp") left top/100% auto no-repeat; opacity:.2; mix-blend-mode:luminosity; mask-image:linear-gradient(115deg,#000,transparent 70%); -webkit-mask-image:linear-gradient(115deg,#000,transparent 70%); }
+  .nakhl-booking-inner { max-width:420px; margin:auto; }
+  .nakhl-booking-inner > img { display:block; margin:0 auto 17px; object-fit:contain; background:#fcf8ed; border-radius:18px; padding:8px; }
+  .nakhl-booking-inner h2 { color:#f1dbb2; font-size:clamp(31px,9vw,46px); line-height:1.5; margin:0 0 15px; }
+  .nakhl-booking-inner p { color:#e1e9e2; font-size:14px; line-height:1.9; margin:0 0 24px; }
+  .nakhl-booking-primary,.nakhl-booking-secondary { display:flex; gap:12px; justify-content:center; align-items:center; min-height:54px; border-radius:999px; font-weight:700; font-size:14px; text-decoration:none; }
+  .nakhl-booking-primary { color:#183e35; background:#e9d1a2; border:1px solid #e9d1a2; margin-bottom:11px; }
+  .nakhl-booking-secondary { color:#f5e4c8; border:1px solid #e9d1a280; }
+  .nakhl-mobile-booking a:focus-visible { outline:3px solid #fff; outline-offset:3px; }
+
+  /* Progressive enhancement only: no scroll JS, no hidden content on older phones. */
+  @supports (animation-timeline: view()) and (animation-range: entry 0% entry 100%) {
+    @media (prefers-reduced-motion: no-preference) {
+      #home .landing-banner { view-timeline-name:--nakhl-entry; }
+      #home .landing-banner::before {
+        animation:nakhl-leaf-drift linear both; animation-timeline:--nakhl-entry; animation-range:cover 0% cover 100%;
+      }
+      #home .landing-banner-media img {
+        animation:nakhl-image-cinema linear both; animation-timeline:view(); animation-range:cover 0% cover 100%;
+      }
+      #home .landing-banner-copy > *, #home .nakhl-chapter-heading, #experience .experience-copy h2, #experience .feature-item, .nakhl-booking-inner {
+        animation:nakhl-editorial-reveal linear both; animation-timeline:view(); animation-range:entry 0% entry 100%;
+      }
+      @keyframes nakhl-leaf-drift { from { transform:translate3d(0,-2.5%,0) scale(1.02); } to { transform:translate3d(0,2.5%,0) scale(1.02); } }
+      @keyframes nakhl-image-cinema { from { transform:scale(1.085); } to { transform:scale(1); } }
+      @keyframes nakhl-editorial-reveal { from { opacity:.68; translate:0 12px; } to { opacity:1; translate:0 0; } }
+    }
+  }
+}
