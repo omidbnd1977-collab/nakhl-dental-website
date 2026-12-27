@@ -2635,3 +2635,157 @@ h1, h2, h3 {
   }
   .site-footer .footer-tooth .footer-orbit { display: none; }
 }
+
+/* Mobile-only unified end chapter. No boxed image, wave, or gap. */
+@media (max-width: 899px) {
+  .nakhl-mobile-booking {
+    margin: 0;
+    padding: 25px max(16px, env(safe-area-inset-right)) 17px max(16px, env(safe-area-inset-left));
+    background: linear-gradient(180deg, #235a51 0%, #164544 52%, #10383a 100%);
+    border: 0;
+    box-shadow: none;
+    color: #f9f4e8;
+  }
+  .nakhl-mobile-booking::before { display:none; }
+  .nakhl-booking-inner {
+    display:grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    max-width: 520px;
+    margin: 0 auto;
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .nakhl-booking-inner h2 {
+    grid-column:1 / -1;
+    color:#f4dfb6;
+    font-size:clamp(23px,6.1vw,30px);
+    line-height:1.55;
+    margin:0;
+    letter-spacing:-.03em;
+  }
+  .nakhl-booking-inner p {
+    grid-column:1 / -1;
+    color:#e4efea;
+    font-size:12px;
+    line-height:1.8;
+    margin:0 0 5px;
+  }
+  .nakhl-booking-inner a {
+    min-height:46px;
+    gap:7px;
+    border-radius:12px;
+    font-size:13px;
+    margin:0;
+    padding:0 7px;
+    white-space:nowrap;
+  }
+  .nakhl-booking-primary { background:#ead2a3; color:#123b38; border:1px solid #ead2a3; }
+  .nakhl-booking-secondary { background:#ffffff0b; color:#f5e5c4; border:1px solid #d5c19a55; }
+  .nakhl-booking-inner svg { width:20px; height:20px; flex:0 0 20px; }
+  .site-footer {
+    margin:0;
+    padding:0;
+    background:linear-gradient(180deg,#10383a 0%,#10383a 22%,#0d302f 58%,#082626 100%);
+    color:#e6eeea;
+    border:0;
+    box-shadow:none;
+    overflow:hidden;
+  }
+  .site-footer > .footer-wave,.site-footer > .footer-grid,.site-footer > .footer-bottom { display:none !important; }
+  .nakhl-compact-footer {
+    display:block !important;
+    box-sizing:border-box;
+    max-width:552px;
+    width:100%;
+    margin:auto;
+    padding:0 max(16px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));
+  }
+  .nakhl-footer-brandline {
+    display:grid;
+    grid-template-columns:minmax(0,1fr) clamp(90px,31vw,148px);
+    align-items:center;
+    gap:8px;
+    padding:7px 0 5px;
+    border-bottom:1px solid #c9c5ad25;
+  }
+  .nakhl-footer-brand {
+    display:flex;
+    align-items:center;
+    gap:7px;
+    color:#f7f3e7;
+    min-width:0;
+    text-decoration:none;
+  }
+  .nakhl-footer-brand > img { display:block; width:36px; height:36px; object-fit:contain; flex:0 0 36px; background:transparent; border:0; border-radius:0; filter:none; }
+  .nakhl-footer-brand > span { min-width:0; }
+  .nakhl-footer-brand strong { display:block; font-size:clamp(12px,3.55vw,16px); line-height:1.55; font-weight:700; }
+  .nakhl-footer-brand small { display:block; font-size:11px; color:#bcd3ca; line-height:1.6; margin-top:1px; }
+  .nakhl-footer-art { display:block; width:100%; height:auto; aspect-ratio:3/2; object-fit:contain; background:transparent; border:0; border-radius:0; box-shadow:none; filter:none; pointer-events:none; }
+  .nakhl-footer-menu {
+    display:grid;
+    grid-template-columns:repeat(4,minmax(0,1fr));
+    align-items:center;
+    padding:7px 0;
+    border-bottom:1px solid #c9c5ad25;
+  }
+  .nakhl-footer-menu a {
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    min-height:53px; gap:4px; color:#eff6f0; font-size:11px; font-weight:600; text-decoration:none; border-radius:10px;
+  }
+  .nakhl-footer-menu svg { width:21px; height:21px; color:#e1c38f; }
+  .nakhl-footer-menu a:active,.nakhl-footer-contacts a:active,.nakhl-footer-social a:active { background:#ffffff12; color:#fff; }
+  .nakhl-footer-contacts {
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:0 9px;
+    padding:5px 0;
+    border-bottom:1px solid #c9c5ad25;
+    scroll-margin-top:12px;
+  }
+  .nakhl-footer-contacts a,.nakhl-footer-location {
+    display:flex;
+    align-items:center;
+    gap:6px;
+    min-width:0;
+    min-height:44px;
+    color:#e5efeb;
+    font-size:12px;
+    font-weight:500;
+    text-decoration:none;
+    border-radius:8px;
+    line-height:1.5;
+  }
+  .nakhl-footer-contacts span[dir=ltr] { font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .nakhl-footer-contacts svg { width:18px; height:18px; flex:0 0 18px; color:#c8b188; }
+  .nakhl-footer-location { font-size:11px; }
+  .nakhl-footer-end {
+    display:flex;
+    align-items:center;
+    gap:10px;
+    justify-content:space-between;
+    padding:7px 0 0 48px;
+  }
+  .nakhl-footer-social { display:flex; gap:5px; flex-shrink:0; }
+  .nakhl-footer-social a {
+    display:grid;place-items:center;
+    width:44px;height:44px;border-radius:12px;
+    border:1px solid #d4d7b84a; color:#e4cda2; text-decoration:none;
+    background:#ffffff08;
+  }
+  .nakhl-footer-social svg { width:21px; height:21px; }
+  .nakhl-footer-legal { color:#bcd0c9; min-width:0; font-size:10px; text-align:left; line-height:1.55; }
+  .nakhl-footer-legal p { margin:0; }
+  .nakhl-compact-footer a:focus-visible { outline:2px solid #f4dfb6; outline-offset:2px; }
+  @media (max-width:359px) {
+    .nakhl-footer-brandline { grid-template-columns:minmax(0,1fr) 90px; gap:5px; }
+    .nakhl-footer-brand > img { width:30px; height:30px; flex-basis:30px; }
+    .nakhl-footer-brand strong { font-size:12px; }
+    .nakhl-footer-contacts { gap:0 6px; }
+    .nakhl-footer-contacts a { font-size:11px; }
+    .nakhl-footer-contacts svg { width:16px; height:16px; flex-basis:16px; }
+    .nakhl-footer-end { padding-left:34px; gap:6px; }
+  }
+}
+/* Mobile footer ends without the legacy wave or decorative frame. */

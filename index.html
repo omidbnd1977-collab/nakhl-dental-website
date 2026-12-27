@@ -19,7 +19,7 @@
   <link rel="preload" as="image" href="assets/hero-mobile-atlas/scroll-preview.webp" type="image/webp" media="(max-width: 899px) and (prefers-reduced-motion: no-preference)" fetchpriority="low" />
   <link rel="stylesheet" href="style.css?v=mhero1" media="not all and (max-width: 899px)" />
   <link rel="stylesheet" href="footer-mobile.css?v=1" media="not all and (max-width: 899px)" />
-  <link rel="stylesheet" href="mobile-fast.css?v=20261227-footer-glass" media="(max-width: 899px)" />
+  <link rel="stylesheet" href="mobile-fast.css?v=20261227-footer-compact" media="(max-width: 899px)" />
   <link rel="icon" href="assets/images/logo-mark.png" type="image/png" />
   <script type="application/ld+json">
   {
@@ -394,19 +394,50 @@
       </div>
     </section>
 
-    <!-- Mobile-only consultation chapter; the original footer is unchanged. -->
+    <!-- Mobile-only consultation chapter, visually continuous with the footer. -->
     <section class="nakhl-mobile-booking" style="display:none" aria-labelledby="nakhl-booking-title">
       <div class="nakhl-booking-inner">
-        <img src="assets/images/logo-mark.png" width="56" height="56" loading="lazy" decoding="async" alt="کلینیک نخل" />
-        <h2 id="nakhl-booking-title">لبخند شما،<br />امضای ماست.</h2>
-        <p>برای مشاوره و رزرو نوبت در کلینیک نخل قشم با ما در ارتباط باشید.</p>
-        <a class="nakhl-booking-primary" href="https://wa.me/989120153255" target="_blank" rel="noopener noreferrer">رزرو نوبت در واتساپ <span aria-hidden="true">←</span></a>
-        <a class="nakhl-booking-secondary" href="tel:07633388181">تماس مستقیم با کلینیک</a>
+        <h2 id="nakhl-booking-title">لبخند شما، امضای ماست.</h2>
+        <p>برای مشاوره و رزرو نوبت با ما در ارتباط باشید.</p>
+        <a class="nakhl-booking-primary" href="https://wa.me/989120153255" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.5 11.5a8.5 8.5 0 0 1-12.6 7.5L4 20l1-3.9A8.5 8.5 0 1 1 20.5 11.5Z"/><path d="M9 8c-1 1-.2 3.4 1.5 5.1s3.7 2.5 4.8 1.4l.7-.9-2.5-1.3-.9.9a7 7 0 0 1-2.7-2.7l.9-.9L9.5 7Z"/></svg> رزرو نوبت</a>
+        <a class="nakhl-booking-secondary" href="tel:07633388181"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 3H4a1 1 0 0 0-1 1c0 9.4 7.6 17 17 17a1 1 0 0 0 1-1v-3l-5-2-2 2a14 14 0 0 1-7-7l2-2Z"/></svg> تماس مستقیم</a>
       </div>
     </section>
   </main>
 
   <footer class="site-footer" id="contact">
+    <!-- Compact mobile footer: original desktop footer below remains unchanged. -->
+    <div class="nakhl-compact-footer" style="display:none">
+      <div class="nakhl-footer-brandline">
+        <a class="nakhl-footer-brand" href="#top">
+          <img src="assets/images/logo-mark.png" width="40" height="40" loading="lazy" decoding="async" alt="" />
+          <span><strong>کلینیک دندانپزشکی نخل</strong><small>دکتر صحرا عباسی</small></span>
+        </a>
+        <img class="nakhl-footer-art" src="assets/images/footer-nakhl-glass-mobile.webp" width="800" height="533" loading="lazy" decoding="async" alt="" />
+      </div>
+      <nav class="nakhl-footer-menu" aria-label="دسترسی سریع">
+          <a href="#top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1Z"/></svg><span>خانه</span></a>
+          <a href="#services"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 5c-2.2-2-5.8-2.3-7.5.4-2.7 4.1.1 8 1.4 11.6.7 2 1.1 4 2.5 4 1.4 0 1.5-2.4 3.6-5.4 2.1 3 2.2 5.4 3.6 5.4 1.4 0 1.8-2 2.5-4 1.3-3.6 4.1-7.5 1.4-11.6C17.8 2.7 14.2 3 12 5Z"/><path d="M9 5c1.8 1.5 4.2 2 6 1.5"/></svg><span>خدمات</span></a>
+          <a href="#experience"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 21V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v16M2 21h20M9 21v-5h6v5M9 8h6m-3-3v6"/></svg><span>کلینیک</span></a>
+          <a href="#nakhl-footer-contact"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z"/><circle cx="8" cy="10" r="2"/><path d="M5 16v-1a3 3 0 0 1 6 0v1m3-6h5m-5 4h5"/></svg><span>تماس</span></a>
+      </nav>
+      <div class="nakhl-footer-contacts" id="nakhl-footer-contact" aria-label="اطلاعات تماس">
+        <a href="tel:07633388181" aria-label="تماس با کلینیک 07633388181"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 3H4a1 1 0 0 0-1 1c0 9.4 7.6 17 17 17a1 1 0 0 0 1-1v-3l-5-2-2 2a14 14 0 0 1-7-7l2-2Z"/></svg><span dir="ltr">07633388181</span></a>
+        <a href="tel:07633387171" aria-label="تماس با کلینیک 07633387171"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 3H4a1 1 0 0 0-1 1c0 9.4 7.6 17 17 17a1 1 0 0 0 1-1v-3l-5-2-2 2a14 14 0 0 1-7-7l2-2Z"/></svg><span dir="ltr">07633387171</span></a>
+        <a href="https://wa.me/989120153255" target="_blank" rel="noopener noreferrer" aria-label="واتساپ کلینیک"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.5 11.5a8.5 8.5 0 0 1-12.6 7.5L4 20l1-3.9A8.5 8.5 0 1 1 20.5 11.5Z"/><path d="M9 8c-1 1-.2 3.4 1.5 5.1s3.7 2.5 4.8 1.4l.7-.9-2.5-1.3-.9.9a7 7 0 0 1-2.7-2.7l.9-.9L9.5 7Z"/></svg><span dir="ltr">09120153255</span></a>
+        <span class="nakhl-footer-location"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 0 1 14 0Z"/><circle cx="12" cy="10" r="2.5"/></svg><span>قشم، بلوار آزادگان</span></span>
+      </div>
+      <div class="nakhl-footer-end">
+        <div class="nakhl-footer-social">
+          <a href="https://instagram.com/qeshm.clinic" target="_blank" rel="noopener noreferrer" aria-label="اینستاگرام کلینیک نخل"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/></svg></a>
+          <a href="https://wa.me/989120153255" target="_blank" rel="noopener noreferrer" aria-label="واتساپ کلینیک نخل"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.5 11.5a8.5 8.5 0 0 1-12.6 7.5L4 20l1-3.9A8.5 8.5 0 1 1 20.5 11.5Z"/><path d="M9 8c-1 1-.2 3.4 1.5 5.1s3.7 2.5 4.8 1.4l.7-.9-2.5-1.3-.9.9a7 7 0 0 1-2.7-2.7l.9-.9L9.5 7Z"/></svg></a>
+        </div>
+        <div class="nakhl-footer-legal">
+          <p>© کلینیک دندانپزشکی نخل</p>
+          <p>تمامی حقوق محفوظ است · تیم نخل</p>
+        </div>
+      </div>
+    </div>
     <div class="footer-wave" aria-hidden="true">
       <svg viewBox="0 0 1440 110" preserveAspectRatio="none">
         <defs>
