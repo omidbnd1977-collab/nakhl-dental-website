@@ -3,6 +3,38 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script>
+    /* Mobile reload reopens the cinematic hero, not the restored scroll position.
+       Direct anchor links and back/forward navigation retain their original behavior. */
+    (() => {
+      if (!window.matchMedia('(max-width: 899px)').matches) return;
+      const nav = performance.getEntriesByType?.('navigation')?.[0];
+      const reload = nav ? nav.type === 'reload' : performance.navigation?.type === 1;
+      if (!reload) return;
+      const previous = history.scrollRestoration;
+      if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+      if (location.hash) history.replaceState(history.state, '', location.pathname + location.search);
+      const html = document.documentElement;
+      const behavior = html.style.scrollBehavior;
+      html.style.scrollBehavior = 'auto';
+      let interrupted = false;
+      const stop = () => { interrupted = true; };
+      const events = ['touchstart','pointerdown','wheel','keydown'];
+      events.forEach(name => window.addEventListener(name, stop, {once:true, passive:true}));
+      const reset = () => { if (!interrupted) window.scrollTo(0,0); };
+      reset();
+      document.addEventListener('DOMContentLoaded', reset, {once:true});
+      window.addEventListener('pageshow', () => {
+        reset();
+        requestAnimationFrame(() => { reset(); requestAnimationFrame(() => {
+          reset();
+          html.style.scrollBehavior = behavior;
+          if ('scrollRestoration' in history) history.scrollRestoration = previous || 'auto';
+          events.forEach(name => window.removeEventListener(name, stop));
+        }); });
+      }, {once:true});
+    })();
+  </script>
   <meta name="description" content="کلینیک دندانپزشکی نخل در قشم — دکتر صحرا عباسی، جراح دندانپزشک و فلوشیپ زیبایی و ترمیمی." />
   <meta name="theme-color" content="#f4f1ec" />
   <meta property="og:type" content="website" />
