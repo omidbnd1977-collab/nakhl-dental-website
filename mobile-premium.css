@@ -401,3 +401,19 @@
     #home .nakhl-gallery-strip.is-stack .nakhl-gallery-card { transition:none !important; animation:none !important; }
   }
 }
+
+/* Motion portrait, loaded only when the mobile deck is visible. */
+@media (max-width:899px) {
+  #home .nakhl-gallery-card .nakhl-card-motion {
+    position:relative; overflow:hidden; border-radius:25px 25px 0 0;
+  }
+  #home .nakhl-gallery-card .nakhl-card-motion picture { width:100%; }
+  #home .nakhl-gallery-card .nakhl-card-motion video {
+    position:absolute; inset:0; width:100%; height:100%; object-fit:cover;
+    display:block; opacity:0; pointer-events:none; transition:opacity .32s ease;
+  }
+  #home .nakhl-gallery-card .nakhl-card-motion video.is-playing { opacity:1; }
+  @media (prefers-reduced-motion:reduce) {
+    #home .nakhl-gallery-card .nakhl-card-motion video { display:none !important; }
+  }
+}

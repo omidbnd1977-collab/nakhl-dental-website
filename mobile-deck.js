@@ -7,6 +7,8 @@
   if (!strip) return;
   const cards = Array.from(strip.querySelectorAll('.nakhl-gallery-card'));
   if (cards.length < 2) return;
+  const video = strip.querySelector('.nakhl-smile-video');
+  const videoCard = video?.closest('.nakhl-gallery-card');
   const mobile = matchMedia('(max-width: 899px)');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const DURATION = 1080, INTERVAL = 4200;
@@ -17,7 +19,32 @@
   const clear = () => { clearTimeout(timer); timer = 0; };
   const focusOnCard = () => document.activeElement?.matches?.(':focus-visible') && cards.some(c => c.contains(document.activeElement));
   const canPlay = () => enabled && visible && !reduced.matches && !document.hidden && !focusOnCard() && !drag;
+  // The silent video is never requested on desktop or for reduced-motion users.
+  // Warm it once the deck is visible; only the front card actually plays.
+  let videoWanted = false;
+  function syncVideo() {
+    if (!video || !videoCard) return;
+    const available = enabled && visible && !reduced.matches && !document.hidden;
+    if (available && !video.getAttribute('src')) {
+      video.muted = true; video.defaultMuted = true; video.playsInline = true;
+      video.preload = 'auto'; video.src = video.dataset.src; video.load();
+    }
+    const wanted = available && cards[active] === videoCard;
+    if (wanted === videoWanted) return;
+    videoWanted = wanted;
+    if (!wanted) { video.pause(); return; }
+    const playback = video.play();
+    if (playback?.catch) playback.catch(() => { if(videoWanted) video.classList.remove('is-playing'); });
+  }
+  if (video) {
+    video.addEventListener('playing', () => {
+      if (videoWanted) video.classList.add('is-playing');
+      else video.pause();
+    });
+    video.addEventListener('error', () => video.classList.remove('is-playing'));
+  }
   function schedule(fresh = false) {
+    syncVideo();
     clear();
     if (fresh || !nextAt) nextAt = clock() + INTERVAL;
     if (canPlay() && !moving) timer = setTimeout(() => step(1,false), Math.max(100,nextAt-clock()));
@@ -62,6 +89,7 @@
     }
     active = next;
     paint();
+    syncVideo();
     resetDrag(outgoing);
     if (heldFocus && manual) cards[active].focus({preventScroll:true});
     if (moving) finish = setTimeout(settle,DURATION+80);
@@ -97,6 +125,7 @@
         card.style.removeProperty('--deck-start-x'); card.style.removeProperty('--deck-start-angle');
       });
     }
+    syncVideo();
   }
   strip.addEventListener('pointerdown',e => {
     if (!enabled || moving || !e.isPrimary || (e.pointerType==='mouse' && e.button!==0) || !cards[active].contains(e.target)) return;
