@@ -253,6 +253,12 @@
     const MOBILE_POSTER_HOLD = 0.085;
     const MOBILE_ATLAS_SIZE = 8;
     const MOBILE_ATLAS_WIDTH = 900, MOBILE_ATLAS_HEIGHT = 676;
+    // A single, lightweight, evenly sampled fallback covers the entire motion.
+    // The full-resolution atlas still replaces it whenever that exact frame is ready.
+    const PREVIEW_URL = "assets/hero-mobile-atlas/scroll-preview.webp";
+    const PREVIEW_WIDTH = 320, PREVIEW_HEIGHT = 240, PREVIEW_STEP = 2, PREVIEW_COLS = 8;
+    let previewImage = null;
+    let previewPending = false;
     const atlasCache = new Map();
     const atlasFailed = new Set();
     const loadAtlasFrame = (index) => {
@@ -270,6 +276,7 @@
             if (image.naturalWidth < 3600 || image.naturalHeight < 1352) {
               atlasFailed.add(group); atlasCache.delete(group); reject(new Error("Invalid atlas")); return;
             }
+            entry.image = image;
             resolve(image);
           };
           image.onerror = () => {
@@ -399,6 +406,31 @@
       if (isMobileHero() || canvas.style.visibility === "hidden") canvas.style.visibility = "visible";
     };
 
+    const readyHighFrame = index => {
+      const loaded = images[index];
+      if (loaded?.complete && loaded.naturalWidth) return loaded;
+      if (index < MOBILE_GATE_START || index > FRAME_COUNT) return null;
+      const group = Math.floor((index - MOBILE_GATE_START) / MOBILE_ATLAS_SIZE);
+      const entry = atlasCache.get(group);
+      if (!entry?.image) return null;
+      const cell = (index - MOBILE_GATE_START) % MOBILE_ATLAS_SIZE;
+      return { complete:true, naturalWidth:MOBILE_ATLAS_WIDTH, naturalHeight:MOBILE_ATLAS_HEIGHT,
+        src:frameUrl(index), atlas:entry.image, sx:(cell % 4)*MOBILE_ATLAS_WIDTH, sy:Math.floor(cell / 4)*MOBILE_ATLAS_HEIGHT };
+    };
+    const previewFrame = sample => {
+      if (!previewImage) return null;
+      const index = Math.min(FRAME_COUNT, MOBILE_GATE_START + sample * PREVIEW_STEP);
+      return { complete:true, naturalWidth:PREVIEW_WIDTH, naturalHeight:PREVIEW_HEIGHT,
+        src:frameUrl(index), atlas:previewImage, sx:(sample % PREVIEW_COLS)*PREVIEW_WIDTH, sy:Math.floor(sample / PREVIEW_COLS)*PREVIEW_HEIGHT };
+    };
+    const drawPreview = (position, alpha = 1, clear = true) => {
+      if (!previewImage) return false;
+      const sample = Math.max(0, Math.min((FRAME_COUNT-MOBILE_GATE_START)/PREVIEW_STEP, (position-MOBILE_GATE_START)/PREVIEW_STEP));
+      const a = Math.floor(sample), b = Math.ceil(sample);
+      coverDraw(previewFrame(a), 1, alpha, clear);
+      if (b !== a) coverDraw(previewFrame(b), 1, (sample-a)*alpha, false);
+      return true;
+    };
     const nearestReady = (index) => {
       if (images[index]?.complete && images[index].naturalWidth) return index;
       for (let d = 1; d < images.length; d++) {
@@ -413,7 +445,7 @@
     const paint = (index, mobileZoom = lastMobileZoom, mobileBlend = lastMobileBlend, frameMix = lastFrameMix) => {
       if (canvas && ctx && isMobileHero() && images[0]?.complete && images[0].naturalWidth) {
         const firstFrame = images[0];
-        const targetFrame = images[index];
+        const targetFrame = readyHighFrame(index);
         if (index === 0) {
           coverDraw(firstFrame, mobileZoom, 1, true);
           if (frameEl) frameEl.hidden = true;
@@ -425,18 +457,19 @@
             coverDraw(targetFrame, 1, mobileBlend, false);
           } else {
             coverDraw(firstFrame, mobileZoom, 1, true);
+            drawPreview(index + frameMix, mobileBlend, false);
           }
           if (frameEl) frameEl.hidden = true;
           return;
         }
-        if (targetFrame?.complete && targetFrame.naturalWidth) {
+        const nextFrame = frameMix > 0 ? readyHighFrame(index + 1) : null;
+        if (targetFrame && (!frameMix || nextFrame)) {
           coverDraw(targetFrame, 1, 1, true);
-          if (frameMix > 0) {
-            const nextFrame = images[index + 1];
-            if (nextFrame?.complete && nextFrame.naturalWidth) {
-              coverDraw(nextFrame, 1, frameMix, false);
-            }
-          }
+          if (nextFrame) coverDraw(nextFrame, 1, frameMix, false);
+        } else if (drawPreview(index + frameMix)) {
+          // No wait for the full-size asset: the displayed position tracks scroll.
+        } else if (targetFrame) {
+          coverDraw(targetFrame, 1, 1, true);
         } else {
           // If the requested frame is still loading, keep the latest earlier
           // video frame on screen instead of snapping back to the poster.
@@ -534,6 +567,7 @@
 
     const ensureAround = (index, target = index) => {
       if (isMobileHero()) {
+        const direction = target < latestTargetIndex ? -1 : 1;
         if (index !== current || target !== latestTargetIndex) queue.length = 0;
         latestTargetIndex = target;
         // The HTML portrait is the critical image. Don't compete with it at rest.
@@ -541,13 +575,17 @@
           if (!frameEl || (frameEl.complete && !frameEl.naturalWidth)) enqueue(0, true);
           return;
         }
-        enqueue(index, true);
+        if (!readyHighFrame(index)) enqueue(index, true);
         const pivot = index === 0 ? MOBILE_GATE_START : index;
         if (!reduceMotion) {
-          if (index === 0) enqueue(MOBILE_GATE_START, true);
-          if (target > 0 && Math.abs(target - pivot) >= 5) enqueue(target, true);
-          for (let d = 1; d <= 8; d++) enqueue(pivot + d, false);
-          for (let d = 1; d <= 3; d++) enqueue(pivot - d, false);
+          if (!readyHighFrame(pivot)) enqueue(pivot, true);
+          if (!readyHighFrame(pivot + 1)) enqueue(pivot + 1, true);
+          // Prioritize whole atlas groups, not several redundant cells in a group.
+          const group = Math.floor((pivot-MOBILE_GATE_START)/MOBILE_ATLAS_SIZE);
+          const ahead = MOBILE_GATE_START + (group + direction)*MOBILE_ATLAS_SIZE;
+          const behind = MOBILE_GATE_START + (group - direction)*MOBILE_ATLAS_SIZE;
+          if (!readyHighFrame(ahead)) enqueue(ahead, false);
+          if (!readyHighFrame(behind)) enqueue(behind, false);
         }
         for (let i = 1; i < images.length; i++) {
           if (Math.abs(i - pivot) > 10 && Math.abs(i - target) > 2 && !loading.has(i)) images[i] = undefined;
@@ -601,19 +639,9 @@
       raf = 0;
       const target = progressFromScroll();
       const mobile = isMobileHero();
-      let p = target;
-      if (mobile && !reduceMotion) {
-        if (mobileDisplay === null) mobileDisplay = target;
-        const dt = lastMobileTick ? Math.min(50, Math.max(8, ts - lastMobileTick)) : 16;
-        lastMobileTick = ts;
-        let delta = target - mobileDisplay;
-        // A short, time-based ease filters touch-scroll jitter without a long lag.
-        if (Math.abs(delta) > 0.14) mobileDisplay = target - Math.sign(delta) * 0.14;
-        delta = target - mobileDisplay;
-        mobileDisplay += delta * (1 - Math.exp(-dt / 48));
-        if (Math.abs(target - mobileDisplay) < 0.0007 || target === 0 || target === 1) mobileDisplay = target;
-        p = mobileDisplay;
-      }
+      // Browser touch momentum supplies easing; fractional frame blending supplies
+      // visual continuity. Never add a second lag between scroll and the picture.
+      const p = target;
       syncChrome(target);
       let index;
       let mobileZoom = 1;
@@ -650,11 +678,33 @@
         paint(index, mobileZoom, mobileBlend, lastFrameMix);
         if (mobile) lastPaintedPosition = p;
       }
-      if (mobile && !reduceMotion && Math.abs(target - p) >= 0.0007) kick();
+      // New animation frames are requested only for actual scroll or asset arrival.
     };
 
     const kick = () => {
       if (!raf) raf = requestAnimationFrame(tick);
+    };
+
+    const loadPreview = () => {
+      if (!isMobileHero() || !canvas || reduceMotion || previewImage || previewPending) return;
+      previewPending = true;
+      const image = new Image();
+      image.decoding = "async";
+      image.fetchPriority = "low";
+      image.onload = () => {
+        previewPending = false;
+        if (image.naturalWidth !== PREVIEW_WIDTH*PREVIEW_COLS || image.naturalHeight !== PREVIEW_HEIGHT*7) return;
+        previewImage = image;
+        if (!isMobileHero()) return;
+        lastPaintedPosition = -1;
+        kick();
+        if (current === 0 && latestTargetIndex === 0) enqueue(MOBILE_GATE_START, false);
+      };
+      image.onerror = () => {
+        previewPending = false;
+        if (isMobileHero() && current === 0 && latestTargetIndex === 0 && !document.hidden) enqueue(MOBILE_GATE_START, false);
+      };
+      image.src = PREVIEW_URL;
     };
 
     // A cross-breakpoint resize must not reuse differently indexed source images.
@@ -665,7 +715,7 @@
       current = -1; lastMobileZoom = 1; lastMobileBlend = 1; lastFrameMix = 0;
       if (canvas) canvas.style.visibility = "hidden";
       if (frameEl) frameEl.hidden = false;
-      setScrollHeight(); enqueue(0, true); kick();
+      setScrollHeight(); enqueue(0, true); loadPreview(); kick();
     });
     window.addEventListener("scroll", kick, { passive: true });
     window.addEventListener("touchmove", kick, { passive: true });
@@ -681,7 +731,9 @@
     // Warm a few early frames after first paint without saturating the network
     const warm = () => {
       if (isMobileHero()) {
-        if (!reduceMotion && current === 0 && latestTargetIndex === 0 && !document.hidden) enqueue(MOBILE_GATE_START, false);
+        // Preview comes first; if it is unavailable, the original high-res
+        // gate frame is still warmed as a fallback.
+        if (!reduceMotion && current === 0 && latestTargetIndex === 0 && !document.hidden && !previewPending) enqueue(MOBILE_GATE_START, false);
       } else for (let i = 1; i <= 12; i++) enqueue(i, false);
     };
     const scheduleWarm = () => {
@@ -695,6 +747,7 @@
       frameEl.addEventListener("load", scheduleWarm, { once: true });
     } else scheduleWarm();
 
+    loadPreview();
     kick();
   }
 
