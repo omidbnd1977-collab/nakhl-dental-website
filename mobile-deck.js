@@ -35,7 +35,7 @@
     card.style.removeProperty('--drag-x');card.style.removeProperty('--drag-angle');
   }
   // One continuous compositor animation: no midpoint timeout or transition restart.
-  function step(dir, displacement=0){
+  function legacyStep(dir, displacement=0){
     if(moving||!mobile.matches){schedule(true);return;}
     clear();
     nextAt=now()+INTERVAL;
@@ -70,6 +70,77 @@
     const onEnd=e=>{if(e.target===out&&e.animationName==='nakhlDeckFluid')settle();};
     out.addEventListener('animationend',onEnd);
     finish=setTimeout(settle,DURATION+80);
+  }
+  // Synchronized, native animation of all three card layers. A small lift and
+  // a deeper side excursion keep the layer swap out of the visible overlap.
+  const STACK=[{x:0,y:0,a:0,s:1},{x:15,y:-12,a:4,s:.965},{x:-17,y:-17,a:-4,s:.93}];
+  const PREMIUM_DURATION=880;
+  const lerp=(a,b,t)=>a+(b-a)*t;
+  const pose=(from,to,t)=>({x:lerp(from.x,to.x,t),y:lerp(from.y,to.y,t),a:lerp(from.a,to.a,t),s:lerp(from.s,to.s,t)});
+  const transform=p=>`translate3d(${p.x.toFixed(3)}px,${p.y.toFixed(3)}px,0) rotate(${p.a.toFixed(3)}deg) scale(${p.s.toFixed(5)})`;
+  function step(dir,displacement=0){
+    if(moving||!mobile.matches){schedule(true);return;}
+    const out=cards[active];
+    if(reduced.matches||typeof out.animate!=='function'){legacyStep(dir,displacement);return;}
+    clear();
+    nextAt=now()+INTERVAL;
+    const previous=active, focused=document.activeElement===out;
+    const destination=mod(active+dir), sign=dir===1?-1:1;
+    const width=stage.clientWidth||300;
+    const dragX=Math.max(-120,Math.min(120,displacement));
+    const sweep=Math.max(width*.60,width*.83-Math.abs(dragX)*.46);
+    const tracks=cards.map((card,index)=>{
+      const oldSlot=mod(index-previous), newSlot=mod(index-destination);
+      const isOut=index===previous, isIn=index===destination;
+      const start=isOut?{...STACK[0],x:dragX,a:dragX*.075}:STACK[oldSlot];
+      const end=STACK[newSlot];
+      const frames=[];
+      for(let i=0;i<=48;i++){
+        const t=i/48, u=t*t*(3-2*t), bell=Math.sin(Math.PI*u);
+        let p,z;
+        if(isOut){
+          p=pose(start,end,u);
+          p.x+=sign*sweep*bell;
+          p.y+=18*Math.sin(2*Math.PI*u)-24*bell;
+          p.a+=sign*12*bell;
+          p.s-=.16*bell;
+          z=t<.50?4:3-newSlot;
+        }else if(isIn){
+          // The next card is drawn forward as the first leaves; it gently
+          // counterbalances the swing rather than waiting for the layer swap.
+          const q=1-(1-u)*(1-u);
+          p=pose(start,end,q);
+          p.x-=sign*width*.035*bell;
+          p.y-=6*bell;
+          p.s+=.008*bell;
+          z=3;
+        }else{
+          p=pose(start,end,u);
+          p.a-=sign*1.1*bell;
+          z=3-newSlot;
+        }
+        frames.push({offset:t,transform:transform(p),zIndex:String(z)});
+      }
+      return {card,frames};
+    });
+    moving=true;stage.classList.add('is-moving');stage.classList.add('is-performing');
+    active=destination;
+    resetDrag(out);
+    slotCards();
+    let animations=[],settled=false;
+    const settle=()=>{
+      if(settled)return;
+      settled=true;clearTimeout(finish);
+      animations.forEach(a=>{a.onfinish=null;a.cancel();});
+      stage.classList.remove('is-moving');stage.classList.remove('is-performing');
+      moving=false;schedule();
+    };
+    try{
+      animations=tracks.map(({card,frames})=>card.animate(frames,{duration:PREMIUM_DURATION,easing:'linear',fill:'both'}));
+      animations.find((_,i)=>cards[i]===out).onfinish=settle;
+      finish=setTimeout(settle,PREMIUM_DURATION+100);
+    }catch(_){settle();}
+    if(focused)cards[active].focus({preventScroll:true});
   }
   stage.addEventListener('pointerdown',e=>{
     if(!mobile.matches||moving||drag||!e.isPrimary||(e.pointerType==='mouse'&&e.button!==0))return;

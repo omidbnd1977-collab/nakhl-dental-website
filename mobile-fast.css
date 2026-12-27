@@ -2965,3 +2965,10 @@ h1, h2, h3 {
 #home .nakhl-deck-card.is-cycling { animation:none; }
 #home .nakhl-deck-card { transition:none; }
 }
+
+/* Luxury deck motion: coordinated native transforms on whole-card layers. */
+@media (max-width: 899px) {
+  #home .nakhl-deck-v2.is-performing .nakhl-deck-card {
+    transition:none!important; will-change:transform; pointer-events:none;
+  }
+}
