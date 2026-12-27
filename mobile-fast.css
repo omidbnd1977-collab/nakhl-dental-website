@@ -2606,9 +2606,9 @@ h1, h2, h3 {
     margin: -4px 0 -7px;
   }
   .site-footer .footer-tooth {
-    width: clamp(172px, 56vw, 244px);
+    width: clamp(218px, 83vw, 342px);
     max-width: 100%;
-    aspect-ratio: 1;
+    aspect-ratio: 3 / 2;
     display: block;
     background: transparent;
     border: 0;
