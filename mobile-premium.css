@@ -111,12 +111,31 @@
   #home .landing-nav .nav-3d:active { background:#e7eeea; color:var(--mobile-teal-deep); }
 
   /* Editorial landing: image, clear copy, single booking action. */
-  #home .landing-banner { display:flex; flex-direction:column; align-items:stretch; min-height:0; margin:0; padding:16px 16px 31px; background:var(--mobile-ivory); overflow:visible; color:var(--mobile-teal-deep); }
-  #home .landing-banner-media { position:relative; inset:auto; display:block; height:clamp(225px,65vw,390px); border-radius:24px; overflow:hidden; background:#e2d9cb; }
+  #home .landing-banner {
+    display:flex; flex-direction:column; align-items:stretch; min-height:0; margin:0;
+    padding:24px 16px 31px;
+    background-color:var(--mobile-ivory);
+    background-image:linear-gradient(180deg,rgba(247,244,237,.04),rgba(247,244,237,.22) 70%,rgba(247,244,237,.68)),url("assets/images/nakhl-palm-ivory.webp");
+    background-position:center,center top;
+    background-size:cover,cover;
+    background-repeat:no-repeat;
+    overflow:hidden; color:var(--mobile-teal-deep);
+  }
+  #home .landing-banner-media { position:relative; inset:auto; display:block; height:clamp(225px,65vw,390px); margin-inline:7px; border-radius:24px; overflow:hidden; background:#e2d9cb; border:1px solid #fff9; box-shadow:0 12px 28px #173a3422; }
   #home .landing-banner-media picture { display:block; width:100%; height:100%; }
   #home .landing-banner-media img { display:block; object-position:center 34%; }
   #home .landing-banner-veil { background:linear-gradient(180deg,transparent 55%,rgba(16,56,58,.12)); }
-  #home .landing-banner-copy { position:relative; width:100%; max-width:none; padding:26px 4px 0; margin:0; }
+  #home .landing-banner-copy { position:relative; isolation:isolate; width:100%; max-width:none; padding:27px 8px 0; margin:0; }
+  /* A soft botanical signature frames the copy while the RTL text remains clear. */
+  #home .landing-banner-copy::before {
+    content:""; position:absolute; z-index:-1; pointer-events:none; inset:3px -16px -31px;
+    background-image:linear-gradient(90deg,rgba(247,244,237,.17) 0%,rgba(247,244,237,.66) 51%,rgba(247,244,237,.94) 100%),url("assets/images/nakhl-palm-ivory.webp");
+    background-size:cover,100% auto;
+    background-position:center,left top;
+    background-repeat:no-repeat;
+    mask-image:linear-gradient(180deg,transparent 0%,#000 13%,#000 78%,transparent 100%);
+    -webkit-mask-image:linear-gradient(180deg,transparent 0%,#000 13%,#000 78%,transparent 100%);
+  }
   #home .landing-kicker { color:#806339; font-size:12px; margin:0 0 9px; gap:9px; }
   #home .landing-kicker::before { width:20px; background:#b28e59; }
   #home .landing-kicker::after { display:none; }
@@ -129,7 +148,14 @@
   #home .landing-wave { display:none; }
 
   /* Seamless left-to-right mobile carousel. */
-  #home .specialty { padding:29px 0 32px; border-top:1px solid #ddd7ca; background:#eeeee7; scroll-margin-top:78px; }
+  #home .specialty {
+    padding:29px 0 32px; border-top:1px solid #d5cfbf; scroll-margin-top:78px;
+    background-color:#f3efe5;
+    background-image:linear-gradient(90deg,rgba(247,244,237,.35),rgba(247,244,237,.77) 58%,rgba(247,244,237,.94)),url("assets/images/nakhl-palm-ivory.webp");
+    background-position:center,left top;
+    background-size:cover,100% auto;
+    background-repeat:no-repeat;
+  }
   #home .specialty-head { width:calc(100% - 40px); margin:0 auto 17px; }
   #home .specialty-eyebrow { color:#806339; letter-spacing:0; font-size:12px; }
   #home .specialty-copy h2 { color:var(--mobile-teal-deep); font-size:clamp(21px,5.8vw,28px); line-height:1.55; margin:0 0 8px; }
