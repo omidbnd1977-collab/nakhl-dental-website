@@ -91,7 +91,7 @@ function dashboard(tenant){
     audit:q('SELECT event,entity,created FROM audit WHERE tenant=? ORDER BY created DESC LIMIT 50',tenant)
   };
 }
-const files={'/':'index.html','/consultation':'index.html','/booking':'index.html','/doctor':'index.html','/app.js':'app.js','/style.css':'style.css','/demo-opg.svg':'demo-opg.svg'};
+const files={'/':'index.html','/consultation':'index.html','/booking':'index.html','/doctor':'index.html','/app.js':'app.js','/style.css':'style.css','/demo-opg.svg':'demo-opg.svg','/brand/logo-mark.webp':'brand/logo-mark.webp','/brand/nakhl-palm-ivory.webp':'brand/nakhl-palm-ivory.webp','/brand/service-smile.webp':'brand/service-smile.webp','/brand/vazirmatn-arabic-normal.woff2':'brand/vazirmatn-arabic-normal.woff2','/brand/vazirmatn-latin-normal.woff2':'brand/vazirmatn-latin-normal.woff2'};
 const server=http.createServer(async(req,res)=>{
   res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer');res.setHeader('X-Frame-Options','DENY');res.setHeader('Permissions-Policy','camera=(), microphone=(), geolocation=()');
   res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
@@ -99,8 +99,8 @@ const server=http.createServer(async(req,res)=>{
   try{
     if(path==='/healthz')return json(res,200,{ok:true,mode:'demo'});
     if(req.method==='GET'&&files[path]){
-      const f=files[path];const type=f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.js')?'text/javascript; charset=utf-8':f.endsWith('.css')?'text/css; charset=utf-8':'image/svg+xml';
-      res.writeHead(200,{'Content-Type':type,'Cache-Control':'no-store'});return res.end(readFileSync(resolve(ROOT,'public',f)));
+      const f=files[path];const type=f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.js')?'text/javascript; charset=utf-8':f.endsWith('.css')?'text/css; charset=utf-8':f.endsWith('.webp')?'image/webp':f.endsWith('.woff2')?'font/woff2':'image/svg+xml';
+      res.writeHead(200,{'Content-Type':type,'Cache-Control':f.startsWith('brand/')?'public, max-age=86400':'no-store'});return res.end(readFileSync(resolve(ROOT,'public',f)));
     }
     if(!path.startsWith('/api/'))return json(res,404,{error:'صفحه پیدا نشد.'});
     const s=session(req,res),tenant=s.id;
