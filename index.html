@@ -19,6 +19,7 @@
   <link rel="stylesheet" href="style.css?v=mhero1" />
   <link rel="stylesheet" href="footer-mobile.css?v=1" />
   <link rel="stylesheet" href="mobile-premium.css?v=20261227-smile-motion" media="(max-width: 899px)" />
+  <link rel="stylesheet" href="mobile-smile-studio.css?v=1" media="(max-width: 899px)" />
   <link rel="icon" href="assets/images/logo-mark.png" type="image/png" />
   <script type="application/ld+json">
   {
@@ -140,6 +141,27 @@
           </div>
         </div>
       </div>
+
+
+      <!-- Mobile-only educational Smile Studio. -->
+      <section id="smile-studio" class="nakhl-smile-studio" style="display:none" aria-labelledby="smile-studio-title">
+        <div class="nakhl-studio-head">
+          <h2 id="smile-studio-title">لبخند دلخواهت را تصور کن.</h2>
+          <p>یک گزینه را انتخاب کنید و تغییر لبخند را ببینید.</p>
+        </div>
+        <div class="nakhl-studio-portrait">
+          <img class="nakhl-studio-base" src="assets/images/studio-natural.webp" alt="چهره نمونه برای شبیه‌سازی لبخند" width="600" height="600" loading="lazy" decoding="async" />
+          <img class="nakhl-studio-effect" src="assets/images/studio-yellow.webp" alt="" width="600" height="600" loading="lazy" decoding="async" aria-hidden="true" />
+          <span class="nakhl-studio-state" aria-live="polite">پیش از اصلاح رنگ</span>
+        </div>
+        <div class="nakhl-studio-options" role="group" aria-label="انتخاب تغییر لبخند">
+          <button type="button" class="nakhl-studio-option" data-variant="yellow" aria-pressed="true"><span class="nakhl-option-icon nakhl-icon-shade" aria-hidden="true"></span>رنگ دندان</button>
+          <button type="button" class="nakhl-studio-option" data-variant="gap" aria-pressed="false"><span class="nakhl-option-icon nakhl-icon-gap" aria-hidden="true"></span>فاصله دندان</button>
+          <button type="button" class="nakhl-studio-option" data-variant="chip" aria-pressed="false"><span class="nakhl-option-icon nakhl-icon-chip" aria-hidden="true"></span>ترمیم لبه</button>
+        </div>
+        <button type="button" class="nakhl-studio-toggle" aria-pressed="false">نمایش نمونه اصلاح‌شده <span aria-hidden="true">←</span></button>
+        <p class="nakhl-studio-disclaimer">شبیه‌سازی آموزشی؛ نتیجه درمان در هر فرد متفاوت است.</p>
+      </section>
 
       <div class="landing-banner">
         <div class="landing-banner-media" aria-hidden="true">
@@ -275,6 +297,29 @@
           </div>
         </div>
       </div>
+
+
+      <!-- Mobile-only, interactive before / after comparison. -->
+      <section id="smile-compare" class="nakhl-smile-compare" style="display:none" aria-labelledby="smile-compare-title">
+        <div class="nakhl-compare-head">
+          <h2 id="smile-compare-title">تفاوت را ببینید.</h2>
+          <p>درمان را انتخاب کنید و خط وسط تصویر را با انگشت بکشید.</p>
+        </div>
+        <div class="nakhl-compare-options" role="group" aria-label="نوع مقایسه">
+          <button type="button" data-variant="yellow" aria-pressed="true">سفید کردن</button>
+          <button type="button" data-variant="gap" aria-pressed="false">اصلاح فاصله</button>
+          <button type="button" data-variant="chip" aria-pressed="false">ترمیم لبه</button>
+        </div>
+        <div class="nakhl-compare-frame">
+          <img class="nakhl-compare-after" src="assets/images/studio-natural.webp" alt="نمونه بعد از اصلاح" width="600" height="600" loading="lazy" decoding="async" />
+          <div class="nakhl-compare-before"><img src="assets/images/studio-yellow.webp" alt="نمونه پیش از اصلاح" width="600" height="600" loading="lazy" decoding="async" /></div>
+          <span class="nakhl-before-label">قبل</span><span class="nakhl-after-label">بعد</span>
+          <div class="nakhl-compare-divider" aria-hidden="true"><span>↔</span></div>
+          <input class="nakhl-compare-range" type="range" min="0" max="100" step="1" value="50" dir="ltr" aria-label="مقایسه قبل و بعد" />
+        </div>
+        <p class="nakhl-compare-disclaimer">تصاویر شبیه‌سازی‌شده، نه نمونه درمان واقعی.</p>
+        <a class="nakhl-compare-cta" href="https://wa.me/989120153255" target="_blank" rel="noopener noreferrer">مشاوره طراحی لبخند <span aria-hidden="true">←</span></a>
+      </section>
 
       <!-- Mobile-only editorial service gallery; desktop retains its original layout. -->
       <section class="nakhl-mobile-gallery" style="display:none" aria-labelledby="nakhl-gallery-title">
@@ -504,5 +549,6 @@
 
   <script src="script.js?v=mobilemotion3" defer></script>
   <script src="mobile-deck.js?v=3" defer></script>
+  <script src="mobile-smile-studio.js?v=1" defer></script>
 </body>
 </html>

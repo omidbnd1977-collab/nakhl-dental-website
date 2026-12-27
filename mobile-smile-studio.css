@@ -1,0 +1,111 @@
+/* Original mobile-only botanical Smile Studio and comparison. */
+@media (max-width:899px) {
+  #home .nakhl-smile-studio,
+  #home .nakhl-smile-compare {
+    display:block !important; position:relative; isolation:isolate; overflow:hidden;
+    padding:32px 20px 34px; scroll-margin-top:78px;
+  }
+  #home .nakhl-smile-studio {
+    background:radial-gradient(ellipse at 60% 40%,#385e50 0%,transparent 62%),linear-gradient(145deg,#193f37,#0d302a 100%);
+    color:#f8f2e6;
+  }
+  #home .nakhl-smile-studio::before {
+    content:""; position:absolute; inset:0; z-index:-1; pointer-events:none; opacity:.12;
+    background:url("assets/images/nakhl-palm-ivory.webp") left top/cover no-repeat;
+    mix-blend-mode:luminosity;
+  }
+  #home .nakhl-studio-head, #home .nakhl-compare-head { max-width:32rem; margin:0 auto 19px; text-align:center; }
+  #home .nakhl-studio-head h2, #home .nakhl-compare-head h2 { font-size:clamp(25px,7vw,36px); line-height:1.55; margin:0 0 7px; font-weight:800; }
+  #home .nakhl-studio-head h2 { color:#f3deb8; }
+  #home .nakhl-studio-head p { color:#e4e9dc; margin:0; font-size:13px; line-height:1.8; }
+  #home .nakhl-studio-portrait {
+    position:relative; width:min(100%,440px); margin:auto; aspect-ratio:1/1; overflow:hidden;
+    border-radius:110px 110px 26px 26px; border:1px solid #e8cfa177;
+    background:#e2d6c6; box-shadow:0 14px 32px #071a1666;
+  }
+  #home .nakhl-studio-portrait img { display:block; width:100%; height:100%; object-fit:cover; position:absolute; inset:0; }
+  #home .nakhl-studio-effect { opacity:1; transition:opacity .42s ease; }
+  #home .nakhl-studio-effect.is-corrected { opacity:0; }
+  #home .nakhl-studio-state {
+    position:absolute; inset-inline:12px auto; bottom:12px; z-index:2;
+    border-radius:999px; padding:7px 12px; background:#123b32e8; color:#fff5e0; font-size:12px;
+    box-shadow:0 4px 13px #101c1b33;
+  }
+  #home .nakhl-studio-options, #home .nakhl-compare-options {
+    position:relative; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px;
+    max-width:440px; margin:18px auto 0;
+  }
+  #home .nakhl-studio-option {
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:9px;
+    min-width:0; min-height:82px; padding:9px 3px; border:1px solid #dfc79c55;
+    background:#ffffff0b; color:#fff4df; font:inherit; font-size:clamp(11px,3.3vw,14px);
+    font-weight:650; border-radius:16px; cursor:pointer; transition:background .22s,border .22s,color .22s;
+  }
+  #home .nakhl-studio-option[aria-pressed="true"] { background:#e8d2a7; color:#183e35; border-color:#f0d7a9; box-shadow:0 5px 16px #0e2d2740; }
+  #home .nakhl-option-icon { position:relative; display:block; width:26px; height:23px; border:2px solid currentColor; border-radius:7px 7px 11px 11px; }
+  #home .nakhl-icon-shade { background:linear-gradient(120deg,transparent 35%,#bd935b 36% 58%,transparent 59%); }
+  #home .nakhl-icon-gap { border:0; }
+  #home .nakhl-icon-gap::before,#home .nakhl-icon-gap::after { content:""; position:absolute; width:10px; height:22px; border:2px solid currentColor; border-radius:4px 4px 7px 7px; top:0; }
+  #home .nakhl-icon-gap::before { left:0; } #home .nakhl-icon-gap::after { right:0; }
+  #home .nakhl-icon-chip::after { content:""; position:absolute; right:-2px; bottom:0; width:9px; height:9px; background:#c1a477; border-radius:7px 2px 6px 2px; }
+  #home .nakhl-studio-toggle, #home .nakhl-compare-cta {
+    display:flex; align-items:center; justify-content:center; gap:14px; max-width:440px; width:100%;
+    margin:13px auto 0; min-height:53px; padding:10px 15px; border-radius:999px;
+    font:inherit; font-size:14px; font-weight:750; cursor:pointer; text-decoration:none;
+  }
+  #home .nakhl-studio-toggle { color:#f5e5c4; background:#204e42; border:1px solid #d5bd8c; }
+  #home .nakhl-studio-toggle[aria-pressed="true"] { background:#e8d2a7; color:#183e35; }
+  #home .nakhl-studio-disclaimer,#home .nakhl-compare-disclaimer {
+    font-size:11px; line-height:1.8; text-align:center; max-width:440px; margin:12px auto 0;
+  }
+  #home .nakhl-studio-disclaimer { color:#c8d8ca; }
+  #home .nakhl-smile-compare {
+    color:#173e35; background:linear-gradient(155deg,#e1e9db,#f7f3e8 55%,#f0e5d2); border-top:1px solid #dce1ce;
+    padding-top:38px; padding-bottom:40px;
+  }
+  #home .nakhl-compare-head h2 { color:#173e35; }
+  #home .nakhl-compare-head p { margin:0; font-size:13px; color:#52685d; line-height:1.85; }
+  #home .nakhl-compare-options { margin:0 auto 15px; }
+  #home .nakhl-compare-options button {
+    display:flex; justify-content:center; align-items:center; min-height:45px; min-width:0; padding:5px 3px;
+    border-radius:999px; border:1px solid #b8c5b5; background:#fffdf6; color:#19443a;
+    font:inherit; font-weight:650; font-size:clamp(11px,3.25vw,13px); cursor:pointer;
+  }
+  #home .nakhl-compare-options button[aria-pressed="true"] { color:#fff9ed; border-color:#19493c; background:#19493c; }
+  #home .nakhl-compare-frame {
+    --split:50%; position:relative; isolation:isolate; max-width:440px; margin:auto;
+    width:100%; aspect-ratio:4/3; overflow:hidden; border-radius:24px;
+    background:#d9cbb9; border:1px solid #fff7; box-shadow:0 12px 30px #193c3326;
+    direction:ltr; touch-action:pan-y;
+  }
+  #home .nakhl-compare-frame img { position:absolute; inset:0; display:block; width:100%; height:100%; object-fit:cover; object-position:50% 77%; }
+  #home .nakhl-compare-before { position:absolute; inset:0; clip-path:inset(0 calc(100% - var(--split)) 0 0); }
+  #home .nakhl-before-label, #home .nakhl-after-label {
+    position:absolute; top:11px; z-index:2; padding:6px 12px; border-radius:999px; color:#fff; font-size:12px; font-weight:650; background:#163a33e8; pointer-events:none;
+  }
+  #home .nakhl-before-label { left:10px; } #home .nakhl-after-label { right:10px; background:#806037e8; }
+  #home .nakhl-compare-divider { position:absolute; top:0; bottom:0; left:var(--split); width:2px; background:#fff8e4; z-index:3; pointer-events:none; transform:translateX(-50%); box-shadow:0 0 8px #18312b60; }
+  #home .nakhl-compare-divider span {
+    display:grid; place-items:center; position:absolute; left:50%; top:53%; transform:translate(-50%,-50%);
+    width:44px; height:44px; border:2px solid #fff6e2; border-radius:50%; background:#1b5446; color:#fff5df;
+    font-size:23px; box-shadow:0 4px 16px #102e2855;
+  }
+  #home .nakhl-compare-range { position:absolute; inset:0; z-index:5; margin:0; width:100%; height:100%; opacity:0; cursor:ew-resize; touch-action:pan-y; }
+  #home .nakhl-compare-frame:focus-within { outline:3px solid #b28e59; outline-offset:3px; }
+  #home .nakhl-compare-disclaimer { color:#586c60; }
+  #home .nakhl-compare-cta { color:#fff8e5; border:1px solid #19473c; background:#19473c; }
+  #home .nakhl-studio-option:focus-visible,#home .nakhl-studio-toggle:focus-visible,#home .nakhl-compare-options button:focus-visible,#home .nakhl-compare-cta:focus-visible { outline:3px solid #c5a065; outline-offset:3px; }
+  @media (prefers-reduced-motion:reduce) { #home .nakhl-studio-effect,#home .nakhl-studio-option { transition:none !important; } }
+}
+/* Retain a perfectly fixed face while swapping the relevant mouth area only. */
+@media (max-width:899px) {
+  #home .nakhl-studio-effect,
+  #home .nakhl-compare-before img {
+    mask-image:radial-gradient(ellipse 21% 12% at 53.5% 70.5%,#000 72%,transparent 100%);
+    -webkit-mask-image:radial-gradient(ellipse 21% 12% at 53.5% 70.5%,#000 72%,transparent 100%);
+  }
+  #home .nakhl-compare-frame img {
+    inset:auto; top:50%; left:50%; width:160%; height:auto; max-width:none;
+    transform:translate(-53.5%,-70.5%); object-fit:initial;
+  }
+}
