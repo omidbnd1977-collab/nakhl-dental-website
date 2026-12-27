@@ -1,0 +1,40 @@
+import {test,after,before} from 'node:test';
+import assert from 'node:assert/strict';
+process.env.NODE_ENV='test';
+const {server}=await import('./server.mjs');
+let base, cookie, csrf;
+before(async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));base='http://127.0.0.1:'+server.address().port;});
+after(()=>server.close());
+async function call(path,body,opts={}){
+ const headers={...(opts.cookie===false?{}:cookie?{Cookie:cookie}:{}),...(body===undefined?{}:{'Content-Type':'application/json','X-CSRF-Token':opts.csrf===false?'invalid':csrf||''})};
+ const response=await fetch(base+path,{method:body===undefined?'GET':'POST',headers,body:body===undefined?undefined:JSON.stringify(body)});
+ const data=await response.json();return {status:response.status,data,setCookie:response.headers.get('set-cookie')};
+}
+test('demo workflow, isolation, CSRF, conflict, scheduling and notifications',async()=>{
+ let r=await call('/api/session');assert.equal(r.status,200);cookie=r.setCookie.split(';')[0];csrf=r.data.csrf;assert.equal(r.data.mode,'demo');
+ assert.equal((await call('/api/doctor/dashboard')).status,401);
+ assert.equal((await call('/api/request',{kind:'consultation',variant:'0',sample:true,consent:true})).status,403);
+ assert.equal((await call('/api/patient/verify',{variant:'0',code:'000000'})).status,400);
+ assert.equal((await call('/api/patient/verify',{variant:'0',code:'123456'}, {csrf:false})).status,403);
+ assert.equal((await call('/api/patient/verify',{variant:'0',code:'123456'})).status,200);
+ assert.equal((await call('/api/request',{kind:'consultation',variant:'0',sample:true,consent:true,realName:'not accepted'})).status,400);
+ r=await call('/api/request',{kind:'consultation',variant:'0',sample:true,consent:true});assert.equal(r.status,201);const consult=r.data.id;
+ assert.equal((await call('/api/doctor/login',{})).status,200);
+ r=await call('/api/doctor/dashboard');assert.equal(r.status,200);let d=r.data;assert.equal(d.consultations.length,2);const patient=d.consultations.find(c=>c.id===consult).patient;
+ assert.equal((await call('/api/doctor/consultation',{id:consult,status:'needs_visit'})).status,200);
+ const slot=(await call('/api/slots')).data.slots[0];assert(slot);
+ assert.equal((await call('/api/doctor/book',{patient,slot:slot.id})).status,201);
+ assert.equal((await call('/api/request',{kind:'booking',variant:'0',sample:true,consent:true,slot:slot.id})).status,409);
+ const next=(await call('/api/slots')).data.slots[0];
+ assert.equal((await call('/api/request',{kind:'booking',variant:'0',sample:true,consent:true,slot:next.id})).status,201);
+ d=(await call('/api/doctor/dashboard')).data;
+ assert.equal(d.appointments.length,2);assert.equal(d.patients.length,2);assert(d.messages.every(m=>m.status==='simulated'));assert.equal(d.messages.length,3);
+ assert.equal((await call('/api/doctor/appointment',{id:d.appointments[0].id,status:'cancelled'})).status,200);
+ const later=new Date(Date.now()+4*86400000).toISOString().slice(0,10);
+ r=await call('/api/doctor/slots/bulk',{day:later,from:'09:00',to:'11:00',duration:30});assert.equal(r.status,201);assert.equal(r.data.count,4);
+ r=await call('/api/doctor/slots/bulk',{day:later,from:'09:00',to:'11:00',duration:30});assert.equal(r.data.count,0);
+ const old=cookie;r=await call('/api/session',undefined,{cookie:false});const isolated=r.setCookie.split(';')[0],csrf2=r.data.csrf;cookie=isolated;csrf=csrf2;
+ assert.equal((await call('/api/doctor/dashboard')).status,401);await call('/api/doctor/login',{});d=(await call('/api/doctor/dashboard')).data;assert.equal(d.consultations.length,1);assert.equal(d.appointments.length,0);
+ assert.equal((await call('/api/doctor/book',{patient,slot:next.id})).status,404);
+ cookie=old;
+});
