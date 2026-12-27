@@ -248,7 +248,7 @@
     const IMAGE_COUNT = FRAME_COUNT + 1; // Mobile index 0 is the portrait poster
     const LOOKAHEAD = 10;
     const MAX_INFLIGHT = 4;
-    const MOBILE_FIRST_FRAME = "assets/hero-frames/f-001-mobile.webp";
+    const MOBILE_FIRST_FRAME = "assets/hero-frames/f-001-mobile-fast.webp";
     const MOBILE_GATE_START = 25; // First visible movement of the outer gate
     const MOBILE_POSTER_HOLD = 0.085;
     const MOBILE_ATLAS_SIZE = 8;
@@ -262,6 +262,7 @@
       if (!entry) {
         const image = new Image();
         image.decoding = "async";
+        if (current === 0 && latestTargetIndex === 0) image.fetchPriority = "low";
         entry = { pending: true };
         entry.promise = new Promise((resolve, reject) => {
           image.onload = () => {
@@ -535,6 +536,11 @@
       if (isMobileHero()) {
         if (index !== current || target !== latestTargetIndex) queue.length = 0;
         latestTargetIndex = target;
+        // The HTML portrait is the critical image. Don't compete with it at rest.
+        if (index === 0 && target === 0) {
+          if (!frameEl || (frameEl.complete && !frameEl.naturalWidth)) enqueue(0, true);
+          return;
+        }
         enqueue(index, true);
         const pivot = index === 0 ? MOBILE_GATE_START : index;
         if (!reduceMotion) {
@@ -675,14 +681,19 @@
     // Warm a few early frames after first paint without saturating the network
     const warm = () => {
       if (isMobileHero()) {
-        if (!reduceMotion && current === 0) for (let i = MOBILE_GATE_START; i <= MOBILE_GATE_START + 6; i++) enqueue(i, false);
+        if (!reduceMotion && current === 0 && latestTargetIndex === 0 && !document.hidden) enqueue(MOBILE_GATE_START, false);
       } else for (let i = 1; i <= 12; i++) enqueue(i, false);
     };
-    if ("requestIdleCallback" in window) {
-      requestIdleCallback(warm, { timeout: 1200 });
-    } else {
-      setTimeout(warm, 400);
-    }
+    const scheduleWarm = () => {
+      if ("requestIdleCallback" in window) {
+        requestIdleCallback(warm, { timeout: 1200 });
+      } else {
+        setTimeout(warm, 400);
+      }
+    };
+    if (isMobileHero() && frameEl && !frameEl.complete) {
+      frameEl.addEventListener("load", scheduleWarm, { once: true });
+    } else scheduleWarm();
 
     kick();
   }
