@@ -19,7 +19,7 @@
   <link rel="preload" as="image" href="assets/hero-mobile-atlas/scroll-preview.webp" type="image/webp" media="(max-width: 899px) and (prefers-reduced-motion: no-preference)" fetchpriority="low" />
   <link rel="stylesheet" href="style.css?v=mhero1" media="not all and (max-width: 899px)" />
   <link rel="stylesheet" href="footer-mobile.css?v=1" media="not all and (max-width: 899px)" />
-  <link rel="stylesheet" href="mobile-fast.css?v=20261227-footer-compact" media="(max-width: 899px)" />
+  <link rel="stylesheet" href="mobile-fast.css?v=20261227-orthodontic" media="(max-width: 899px)" />
   <link rel="icon" href="assets/images/logo-mark.png" type="image/png" />
   <script type="application/ld+json">
   {
@@ -329,6 +329,18 @@
 
     <!-- 3. Clinic Experience -->
     <section class="section experience" id="experience" aria-labelledby="experience-title">
+      <!-- Mobile-only user-supplied orthodontic film. Desktop experience remains intact. -->
+      <div class="nakhl-experience-film" style="display:none" role="group" aria-label="ویدیوی مفهومی ارتودنسی">
+        <video id="nakhlExperienceVideo" class="nakhl-experience-video"
+          data-src="assets/videos/nakhl-orthodontic-mobile.mp4"
+          data-poster="assets/images/nakhl-orthodontic-poster.webp"
+          width="480" height="854" preload="none" muted playsinline loop
+          aria-label="ویدیوی هنری و مفهومی ارتودنسی"></video>
+        <button type="button" class="nakhl-film-toggle" aria-label="پخش ویدیو">
+          <svg class="nakhl-film-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l12-7z"/></svg>
+          <svg class="nakhl-film-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
+        </button>
+      </div>
       <div class="container experience-grid">
         <div class="experience-copy">
           <p class="eyebrow">فضای کلینیک</p>
@@ -562,5 +574,85 @@
   <script src="script.js?v=mobilemotion5" defer></script>
   <script src="mobile-deck.js?v=3" defer></script>
   <script src="mobile-smile-studio.js?v=2" defer></script>
+
+  <script>
+    (() => {
+      const film = document.querySelector('.nakhl-experience-film');
+      const video = document.getElementById('nakhlExperienceVideo');
+      const toggle = film?.querySelector('.nakhl-film-toggle');
+      if (!film || !video || !toggle) return;
+      const mobile = matchMedia('(max-width: 899px)');
+      const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+      const saveData = !!navigator.connection?.saveData;
+      let inView = false, userPaused = false, userStarted = false, observers = [];
+      const syncButton = () => {
+        const playing = !video.paused && !video.ended;
+        film.classList.toggle('is-playing', playing);
+        toggle.setAttribute('aria-label', playing ? 'مکث ویدیو' : 'پخش ویدیو');
+        toggle.setAttribute('aria-pressed', String(playing));
+      };
+      const prepare = (download = false) => {
+        if (!mobile.matches) return;
+        if (!video.poster) video.poster = video.dataset.poster;
+        if (download && !video.getAttribute('src')) {
+          video.src = video.dataset.src;
+          video.preload = 'metadata';
+        }
+      };
+      const play = () => {
+        if (!mobile.matches || !inView || document.hidden || userPaused) return;
+        if ((reduced.matches || saveData) && !userStarted) return;
+        prepare(true);
+        video.muted = true;
+        Promise.resolve(video.play()).catch(syncButton);
+      };
+      const checkVisibility = visible => {
+        inView = visible;
+        if (visible) { prepare(false); play(); }
+        else video.pause();
+      };
+      const fallbackScroll = () => {
+        if (!mobile.matches) return;
+        const b = film.getBoundingClientRect();
+        if (b.top < innerHeight + 260 && b.bottom > -260) prepare(!saveData && !reduced.matches);
+        const overlap = Math.min(b.bottom, innerHeight) - Math.max(b.top, 0);
+        checkVisibility(overlap >= Math.min(b.height, innerHeight) * .28);
+      };
+      const setup = () => {
+        observers.forEach(o => o.disconnect()); observers = [];
+        removeEventListener('scroll', fallbackScroll);
+        removeEventListener('resize', fallbackScroll);
+        if (!mobile.matches) { inView=false; video.pause(); return; }
+        if ('IntersectionObserver' in window) {
+          const preload = new IntersectionObserver(entries => {
+            if (!entries[0].isIntersecting) return;
+            prepare(!saveData && !reduced.matches);
+            preload.disconnect();
+          }, {rootMargin:'260px 0px'});
+          const playback = new IntersectionObserver(entries => {
+            const e = entries[0];
+            checkVisibility(e.isIntersecting && e.intersectionRatio >= .28);
+          }, {threshold:[0,.28]});
+          preload.observe(film); playback.observe(film); observers=[preload,playback];
+        } else {
+          addEventListener('scroll',fallbackScroll,{passive:true});
+          addEventListener('resize',fallbackScroll,{passive:true});
+          fallbackScroll();
+        }
+      };
+      toggle.addEventListener('click', () => {
+        if (!mobile.matches) return;
+        if (!video.paused) { userPaused=true; video.pause(); }
+        else { userPaused=false; userStarted=true; inView=true; play(); }
+      });
+      video.addEventListener('play',syncButton);
+      video.addEventListener('pause',syncButton);
+      video.addEventListener('ended',syncButton);
+      document.addEventListener('visibilitychange', () => document.hidden ? video.pause() : play());
+      mobile.addEventListener('change',setup);
+      reduced.addEventListener('change',()=>reduced.matches && !userStarted ? video.pause() : play());
+      setup(); syncButton();
+    })();
+  </script>
 </body>
 </html>

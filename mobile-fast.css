@@ -2789,3 +2789,55 @@ h1, h2, h3 {
   }
 }
 /* Mobile footer ends without the legacy wave or decorative frame. */
+
+/* Replace only the mobile clinic-experience chapter with a full-width portrait film. */
+@media (max-width:899px) {
+  #experience {
+    padding:0;
+    margin:0;
+    background:#163f3d;
+    overflow:hidden;
+    scroll-margin-top:0;
+  }
+  #experience > .experience-grid { display:none !important; }
+  #experience .nakhl-experience-film {
+    display:block !important;
+    position:relative;
+    isolation:isolate;
+    width:min(100%, 430px);
+    aspect-ratio:480 / 854;
+    margin:0 auto;
+    background:linear-gradient(180deg,#164544,#10383a);
+  }
+  .nakhl-experience-video {
+    display:block;
+    position:absolute;
+    inset:0;
+    width:100%;
+    height:100%;
+    object-fit:contain;
+    background:transparent;
+    border:0;
+    border-radius:0;
+    pointer-events:none;
+  }
+  .nakhl-film-toggle {
+    position:absolute;
+    inset-inline-end:12px;
+    bottom:12px;
+    display:grid;
+    place-items:center;
+    width:44px;
+    height:44px;
+    color:#fff9ed;
+    border:1px solid #fff9ed66;
+    border-radius:50%;
+    background:#0b302f99;
+    cursor:pointer;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .nakhl-film-toggle svg { width:20px; height:20px; }
+  .nakhl-film-pause,.nakhl-experience-film.is-playing .nakhl-film-play { display:none; }
+  .nakhl-experience-film.is-playing .nakhl-film-pause { display:block; }
+  .nakhl-film-toggle:focus-visible { outline:2px solid #ead2a3; outline-offset:3px; }
+}
