@@ -202,6 +202,8 @@
     const LOOKAHEAD = 10;
     const MAX_INFLIGHT = 4;
     const MOBILE_FIRST_FRAME = "assets/hero-frames/f-001-mobile.webp";
+    const MOBILE_GATE_START = 25; // First visible movement of the outer gate
+    const MOBILE_POSTER_HOLD = (MOBILE_GATE_START - 1) / (FRAME_COUNT - 1);
     const isMobileHero = () =>
       window.matchMedia("(max-width: 899px)").matches;
     const frameUrl = (i) => {
@@ -274,7 +276,24 @@
       }
       dw *= zoom;
       dh *= zoom;
-      const dx = (cw - dw) / 2;
+      let dx = (cw - dw) / 2;
+      // Preserve the original portrait poster. For moving outdoor frames, crop
+      // toward the gate, keeping the separate left-side sign outside the mobile view.
+      // Ease back to the original centered framing once the camera passes the sign.
+      if (isMobileHero()) {
+        const match = (img.currentSrc || img.src || "").match(/\/f-(\d{3})\.jpg(?:[?#]|$)/);
+        const frameNumber = match ? Number(match[1]) : 0;
+        if (frameNumber >= MOBILE_GATE_START && frameNumber <= 52) {
+          const t = clamp01((frameNumber - 45) / 7);
+          const release = t * t * (3 - 2 * t);
+          const maxVisibleWidth = 0.37 + 0.63 * release;
+          const cropScale = Math.max(1, cw / (dw * maxVisibleWidth));
+          dw *= cropScale;
+          dh *= cropScale;
+          const leftLimit = 0.34 * (1 - release);
+          dx = Math.max(cw - dw, Math.min((cw - dw) / 2, -dw * leftLimit));
+        }
+      }
       const dy = (ch - dh) / 2;
       if (clear) {
         ctx.globalAlpha = 1;
@@ -309,7 +328,7 @@
         }
         if (mobileBlend < 1) {
           if (targetFrame?.complete && targetFrame.naturalWidth) {
-            coverDraw(firstFrame, mobileZoom, 1 - mobileBlend, true);
+            coverDraw(firstFrame, mobileZoom, 1, true);
             coverDraw(targetFrame, 1, mobileBlend, false);
           } else {
             coverDraw(firstFrame, mobileZoom, 1, true);
@@ -393,6 +412,7 @@
     const enqueue = (i, urgent) => {
       const lastIndex = isMobileHero() ? FRAME_COUNT : FRAME_COUNT - 1;
       if (i < 0 || i > lastIndex) return;
+      if (isMobileHero() && i > 0 && i < MOBILE_GATE_START) return;
       if (images[i]?.complete && images[i].naturalWidth) return;
       if (loading.has(i)) return;
       if (queue.includes(i)) {
@@ -414,12 +434,14 @@
       if (isMobileHero()) {
         if (index !== current) queue.length = 0;
         enqueue(index, true);
+        const pivot = index === 0 ? MOBILE_GATE_START : index;
         if (!reduceMotion) {
-          for (let d = 1; d <= 6; d++) enqueue(index + d, false);
-          for (let d = 1; d <= 3; d++) enqueue(index - d, false);
+          if (index === 0) enqueue(MOBILE_GATE_START, true);
+          for (let d = 1; d <= 6; d++) enqueue(pivot + d, false);
+          for (let d = 1; d <= 3; d++) enqueue(pivot - d, false);
         }
         for (let i = 1; i < images.length; i++) {
-          if (Math.abs(i - index) > 24 && !loading.has(i)) images[i] = undefined;
+          if (Math.abs(i - pivot) > 24 && !loading.has(i)) images[i] = undefined;
         }
         return;
       }
@@ -476,19 +498,19 @@
       if (reduceMotion) {
         index = mobile ? FRAME_COUNT : FRAME_COUNT - 1;
       } else if (mobile) {
-        // Start on the portrait poster, then scrub all 121 original frames
-        // continuously across the complete pinned hero scroll distance.
+        // Hold the original portrait through the static approach, then join
+        // the moving sequence at the first opening of the outer gate.
         let frameMix = 0;
-        if (p <= 0) {
+        if (p <= MOBILE_POSTER_HOLD) {
           index = 0;
           mobileZoom = 1;
           mobileBlend = 0;
         } else {
-          const framePosition = 1 + p * (FRAME_COUNT - 1); // original frames 001 through 121
+          const framePosition = Math.max(MOBILE_GATE_START, 1 + p * (FRAME_COUNT - 1)); // gate opens through frame 121
           index = Math.floor(framePosition);
           frameMix = framePosition - index;
           mobileZoom = 1;
-          mobileBlend = clamp01(p / 0.035);
+          mobileBlend = clamp01((p - MOBILE_POSTER_HOLD) / 0.022);
           // The mobile queue prioritizes the requested frame before neighbors.
         }
         lastMobileZoom = mobileZoom;
@@ -530,7 +552,7 @@
     // Warm a few early frames after first paint without saturating the network
     const warm = () => {
       if (isMobileHero()) {
-        if (!reduceMotion && current <= 2) for (let i = 1; i <= 6; i++) enqueue(i, false);
+        if (!reduceMotion && current === 0) for (let i = MOBILE_GATE_START; i <= MOBILE_GATE_START + 6; i++) enqueue(i, false);
       } else for (let i = 1; i <= 12; i++) enqueue(i, false);
     };
     if ("requestIdleCallback" in window) {
