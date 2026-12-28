@@ -83,6 +83,33 @@
     #landingNav .portal-mobile-link { display:none; }
     @media (max-width:899px) { #landingNav .portal-mobile-link { display:flex; } }
   </style>
+
+  <style id="nakhl-popup-style">
+    #nakhl-form-popup:not([open]) { display:none !important; }
+    #nakhl-form-popup { box-sizing:border-box;position:fixed;inset:0;margin:auto;padding:0;border:1px solid #d6c6a9;border-radius:26px;width:min(1080px,calc(100% - 48px));height:min(820px,calc(var(--nakhl-popup-vh,100dvh) - 48px));max-width:none;max-height:none;overflow:hidden;background:#f7f5ef;color:#143e34;box-shadow:0 24px 96px #081c1bbb;z-index:2147483647;direction:rtl; }
+    #nakhl-form-popup[open] { display:flex;flex-direction:column;animation:nakhl-form-reveal .27s cubic-bezier(.16,1,.3,1) both; }
+    #nakhl-form-popup::backdrop { background:rgba(6,28,25,.66);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);animation:nakhl-backdrop-reveal .24s ease both; }
+    #nakhl-form-popup .nakhl-popup-bar { display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px;background:linear-gradient(115deg,#183d34,#28564a);border-bottom:1px solid #d4b77a;flex:none;min-height:60px;color:#fff9ef;box-sizing:border-box; }
+    #nakhl-form-popup .nakhl-popup-brand { display:flex;align-items:center;gap:11px;min-width:0; }
+    #nakhl-form-popup .nakhl-popup-brand img { width:42px;height:42px;object-fit:contain;display:block;border-radius:12px;background:#fff9ef;padding:4px;box-sizing:border-box; }
+    #nakhl-form-popup .nakhl-popup-brand strong { display:block;font-size:15px;line-height:1.55;color:#faf0db;font-weight:700; }
+    #nakhl-form-popup .nakhl-popup-brand small { display:block;font-size:11px;line-height:1.5;color:#e3cfa3; }
+    #nakhl-form-popup .nakhl-popup-close { display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0;border:1px solid #ccb47a88;border-radius:50%;background:#ffffff12;color:#fffaf0;cursor:pointer;transition:background .18s ease,transform .18s ease; }
+    #nakhl-form-popup .nakhl-popup-close:hover { background:#ffffff2e;transform:rotate(6deg); }
+    #nakhl-form-popup .nakhl-popup-close:focus-visible { outline:2px solid #e6c980;outline-offset:3px; }
+    #nakhl-form-popup .nakhl-popup-body { display:flex;flex:1;min-height:0;position:relative;background:#f7f5ef;overflow:hidden; }
+    #nakhl-form-popup iframe { display:block;width:100%;height:100%;border:0;flex:1;min-height:0;background:#f7f5ef; }
+    @keyframes nakhl-form-reveal { from {opacity:0;transform:translateY(16px) scale(.985)} to {opacity:1;transform:translateY(0) scale(1)} }
+    @keyframes nakhl-backdrop-reveal { from {opacity:0} to {opacity:1} }
+    @media(max-width:899px) {
+      #nakhl-form-popup { width:calc(100% - 12px);height:min(850px,calc(var(--nakhl-popup-vh,100dvh) - 14px - env(safe-area-inset-top,0px)));margin:auto auto max(6px,env(safe-area-inset-bottom,0px));border-radius:24px 24px 20px 20px; }
+      #nakhl-form-popup .nakhl-popup-bar { padding:9px 13px;min-height:61px; }
+      #nakhl-form-popup .nakhl-popup-brand img { width:38px;height:38px; }
+      #nakhl-form-popup .nakhl-popup-brand strong { font-size:14px; }
+      #nakhl-form-popup .nakhl-popup-close { width:42px;height:42px; }
+    }
+    @media(prefers-reduced-motion:reduce) { #nakhl-form-popup[open],#nakhl-form-popup::backdrop { animation:none; } #nakhl-form-popup .nakhl-popup-close { transition:none; } }
+  </style>
 </head>
 <body>
   <div class="pearl-bg" aria-hidden="true"></div>
@@ -687,6 +714,69 @@
       mobile.addEventListener('change',setup);
       reduced.addEventListener('change',()=>reduced.matches && !userStarted ? video.pause() : play());
       setup(); syncButton();
+    })();
+  </script>
+
+  <dialog id="nakhl-form-popup" aria-labelledby="nakhl-popup-title" dir="rtl">
+    <div class="nakhl-popup-bar">
+      <div class="nakhl-popup-brand">
+        <img src="/forms/brand/logo-mark.webp" alt="" width="42" height="42" decoding="async" loading="lazy">
+        <span><strong id="nakhl-popup-title">کلینیک دندانپزشکی نخل</strong><small>درگاه آزمایشی بیمار</small></span>
+      </div>
+      <button type="button" class="nakhl-popup-close" aria-label="بستن فرم" autofocus>
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div class="nakhl-popup-body"></div>
+  </dialog>
+  <script>
+    /* Same-domain, lazy patient form dialog. No changes to the landing navigation state. */
+    (() => {
+      const dialog=document.getElementById('nakhl-form-popup');
+      if(!dialog||typeof dialog.showModal!=='function')return;
+      const body=dialog.querySelector('.nakhl-popup-body'),close=dialog.querySelector('.nakhl-popup-close');
+      const html=document.documentElement;
+      const paths=new Set(['/forms/consultation.html','/forms/booking.html']);
+      let frame=null,previous=null;
+      function viewport(){if(dialog.open)dialog.style.setProperty('--nakhl-popup-vh',Math.round(window.visualViewport?.height||window.innerHeight)+'px');}
+      function openForm(path,trigger){
+        if(dialog.open)return;
+        previous={x:window.scrollX,y:window.scrollY,trigger,htmlOverflow:html.style.overflow,bodyOverflow:document.body.style.overflow,behavior:html.style.scrollBehavior,gutter:html.style.scrollbarGutter};
+        html.style.scrollBehavior='auto';
+        if(window.innerWidth-html.clientWidth>0)html.style.scrollbarGutter='stable';
+        html.style.overflow='hidden';document.body.style.overflow='hidden';
+        frame=document.createElement('iframe');
+        frame.title=path.includes('booking')?'رزرو نوبت آنلاین':'دریافت مشاوره تخصصی';
+        frame.src=path;frame.setAttribute('referrerpolicy','same-origin');
+        body.append(frame);
+        dialog.showModal();viewport();
+        close.focus({preventScroll:true});
+        window.scrollTo(previous.x,previous.y);
+      }
+      function restore(){
+        if(!previous)return;
+        const p=previous;previous=null;
+        frame?.remove();frame=null;
+        html.style.overflow=p.htmlOverflow;document.body.style.overflow=p.bodyOverflow;html.style.scrollbarGutter=p.gutter;
+        html.style.scrollBehavior='auto';window.scrollTo(p.x,p.y);
+        if(p.trigger?.isConnected)p.trigger.focus({preventScroll:true});
+        window.scrollTo(p.x,p.y);html.style.scrollBehavior=p.behavior;
+      }
+      function dismiss(){if(dialog.open)dialog.close();restore();}
+      document.addEventListener('click',e=>{
+        if(e.defaultPrevented||e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+        const a=e.target.closest('a[href]');if(!a)return;
+        let url;try{url=new URL(a.href,location.href);}catch{return;}
+        if(url.origin!==location.origin||!paths.has(url.pathname))return;
+        e.preventDefault();openForm(url.pathname,a);
+      });
+      close.addEventListener('click',dismiss);
+      dialog.addEventListener('cancel',e=>{e.preventDefault();dismiss();});
+      dialog.addEventListener('close',restore);
+      dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dismiss();}});
+      window.addEventListener('message',e=>{if(dialog.open&&frame&&e.origin===location.origin&&e.source===frame.contentWindow&&e.data==='nakhl-form-close')dismiss();});
+      window.visualViewport?.addEventListener('resize',viewport);
+      window.addEventListener('resize',viewport);
     })();
   </script>
 </body>
