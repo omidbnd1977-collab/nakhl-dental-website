@@ -349,6 +349,9 @@
     let motionLayer = null, motionSlots = [], motionActive = -1;
     let motionPending = null, motionSwapId = 0;
     let motionIsSharp = false;
+    const preparedFrames = new Map();
+    const extractQueue = [];
+    let extracting = false, scratch = null;
 
     const setScrollHeight = () => {
       const mobile = isMobileHero();
@@ -438,12 +441,109 @@
       if (isMobileHero() || canvas.style.visibility === "hidden") canvas.style.visibility = "visible";
     };
 
-    // Mobile paints a complete viewport-sized image. Avoid a giant, moving
-    // clipped img surface: WebKit can rasterize its tiles at different times.
-    // The existing atlas pixels and virtual camera crop stay unchanged.
-    const drawMobile = (frame, sharp) => {
-      const image = frame.atlas || frame;
-      if (!image.complete || !image.naturalWidth || !image.naturalHeight) return false;
+    // Never paint a sprite sheet on the mobile screen. Transfer the compressed
+    // sheets as before, extract a single native-resolution cell into a PNG,
+    // decode it, and display only that independently rasterized HTML image.
+    const stillKey = frame => (frame.atlas?.src || frame.src) + ":" + (frame.sx || 0) + ":" + (frame.sy || 0);
+    const frameNumber = frame => Number((frame.src || "").match(/\/f-(\d{3})\.jpg(?:[?#]|$)/)?.[1] || 0);
+    const decodeStill = async (url, original, portrait, blobUrl = "") => {
+      const image = new Image();
+      image.decoding = "async";
+      await new Promise((resolve,reject) => {
+        image.onload = resolve; image.onerror = reject; image.src = url;
+      });
+      if (typeof image.decode === "function") await image.decode();
+      if (!image.naturalWidth || !image.naturalHeight) throw new Error("Empty frame");
+      return { complete:true, image, blobUrl, portrait,
+        src:original.src, naturalWidth:portrait?SOURCE_WIDTH:(blobUrl?original.naturalWidth:image.naturalWidth),
+        naturalHeight:portrait?SOURCE_HEIGHT:(blobUrl?original.naturalHeight:image.naturalHeight) };
+    };
+    const cleanupPrepared = () => {
+      const visible = new Set(motionSlots.map(slot => slot.frame?.image));
+      for (const [key,entry] of preparedFrames) {
+        if (preparedFrames.size <= 12) break;
+        if (entry.pending || visible.has(entry.value?.image)) continue;
+        if (entry.value?.blobUrl) URL.revokeObjectURL(entry.value.blobUrl);
+        preparedFrames.delete(key);
+      }
+    };
+    const pumpExtract = () => {
+      if (extracting || !extractQueue.length) return;
+      const entry = extractQueue.shift();
+      if (entry.token !== generation || !isMobileHero()) { pumpExtract(); return; }
+      extracting = true;
+      // Yield before crop/encoding so touch scroll remains responsive.
+      setTimeout(async () => {
+        const f = entry.frame;
+        let made = null, url = "";
+        try {
+          if (!scratch) scratch = document.createElement("canvas");
+          const sw = f.sourceWidth, sh = f.sourceHeight;
+          scratch.width = sw; scratch.height = sh;
+          const context = scratch.getContext("2d", {alpha:true,willReadFrequently:true});
+          if (!context) throw new Error("Crop context unavailable");
+          context.imageSmoothingEnabled = false;
+          context.drawImage(f.atlas,f.sx,f.sy,sw,sh,0,0,sw,sh);
+          for (const [x,y] of [[1,1],[sw>>1,sh>>1],[sw-2,sh-2]]) {
+            if (context.getImageData(x,y,1,1).data[3] < 250) throw new Error("Incomplete crop");
+          }
+          const blob = await new Promise((resolve,reject) => {
+            const timer=setTimeout(()=>reject(new Error("Crop timed out")),1500);
+            scratch.toBlob(value => { clearTimeout(timer); value ? resolve(value) : reject(new Error("Empty crop")); }, "image/png");
+          });
+          url = URL.createObjectURL(blob);
+          made = await decodeStill(url,f,f.portrait,url);
+        } catch {
+          if (url) URL.revokeObjectURL(url);
+          // Safari may refuse a canvas allocation under memory pressure.
+          // In that case the already-existing original JPEG is a native fallback.
+          if (entry.token === generation && isMobileHero()) {
+            try { made = await decodeStill(f.src,f,false); } catch {}
+          }
+        }
+        if (scratch) { scratch.width = 1; scratch.height = 1; }
+        extracting = false;
+        entry.pending = false;
+        if (entry.token === generation && isMobileHero()) {
+          entry.value = made;
+          if (!made) entry.failedUntil = Date.now()+1800;
+          cleanupPrepared();
+          lastPaintedPosition = -1; kick();
+        } else if (made?.blobUrl) URL.revokeObjectURL(made.blobUrl);
+        pumpExtract();
+      },0);
+    };
+    const prepareStill = (frame,urgent = false) => {
+      if (!frame) return null;
+      if (!frame.atlas) return { complete:true, image:frame, src:frame.src, portrait:false, naturalWidth:frame.naturalWidth, naturalHeight:frame.naturalHeight };
+      const key = stillKey(frame);
+      let entry = preparedFrames.get(key);
+      if (entry?.failedUntil && Date.now() >= entry.failedUntil) { preparedFrames.delete(key); entry=null; }
+      if (!entry) {
+        entry = {key,frame,pending:true,value:null,token:generation};
+        preparedFrames.set(key,entry);
+        if (urgent) extractQueue.unshift(entry); else extractQueue.push(entry);
+        pumpExtract();
+      } else {
+        preparedFrames.delete(key); preparedFrames.set(key,entry);
+        if (urgent) {
+          const at = extractQueue.indexOf(entry);
+          if (at > 0) { extractQueue.splice(at,1); extractQueue.unshift(entry); }
+        }
+      }
+      return entry.value;
+    };
+    const trimExtractQueue = pivot => {
+      for (let i=extractQueue.length-1;i>=0;i--) {
+        const entry=extractQueue[i];
+        if (Math.abs(frameNumber(entry.frame)-pivot)>5) {
+          extractQueue.splice(i,1); preparedFrames.delete(entry.key);
+        }
+      }
+    };
+    const drawMobile = frame => {
+      const image = frame?.image;
+      if (!image?.complete || !image.naturalWidth || !image.naturalHeight) return false;
       const parent = canvas?.parentElement || frameEl?.closest(".hero-media");
       const cw = parent?.clientWidth || pin?.clientWidth || 0;
       const ch = parent?.clientHeight || pin?.clientHeight || 0;
@@ -451,8 +551,7 @@
       const ir = frame.naturalWidth / frame.naturalHeight;
       let dw = Math.max(cw, ch*ir), dh = dw/ir;
       let dx = (cw-dw)/2;
-      const match = (frame.currentSrc || frame.src || "").match(/\/f-(\d{3})\.jpg(?:[?#]|$)/);
-      const number = match ? Number(match[1]) : 0;
+      const number = frameNumber(frame);
       if (number >= MOBILE_GATE_START && number <= 52) {
         const t = clamp01((number-45)/7), release = t*t*(3-2*t);
         const cropScale = Math.max(1, cw/(dw*(0.37+0.63*release)));
@@ -460,18 +559,12 @@
         dx = Math.max(cw-dw, Math.min((cw-dw)/2, -dw*0.34*(1-release)));
       }
       let dy = (ch-dh)/2;
-      if (frame.atlas && frame.portrait) { dx += dw*CROP_X/SOURCE_WIDTH; dw *= CROP_WIDTH/SOURCE_WIDTH; }
-      // Cover every pixel, including fractional-pixel edges on high-DPR phones.
+      if (frame.portrait) { dx += dw*CROP_X/SOURCE_WIDTH; dw *= CROP_WIDTH/SOURCE_WIDTH; }
       const fit = Math.max(1,(cw+2)/dw,(ch+2)/dh);
       dx -= dw*(fit-1)/2; dy -= dh*(fit-1)/2;
       dw *= fit; dh *= fit;
       dx = Math.max(cw+1-dw,Math.min(-1,dx));
       dy = Math.max(ch+1-dh,Math.min(-1,dy));
-      const sx = frame.sx || 0, sy = frame.sy || 0;
-      const sw = frame.sourceWidth || image.naturalWidth, sh = frame.sourceHeight || image.naturalHeight;
-      const kx = dw/sw, ky = dh/sh;
-      const src = image.currentSrc || image.src;
-      if (!src) return false;
       if (!motionLayer) {
         motionLayer = document.createElement("div");
         motionLayer.className = "hero-mobile-motion";
@@ -480,48 +573,40 @@
           const element = document.createElement("div");
           element.className = "hero-mobile-motion-surface";
           motionLayer.appendChild(element);
-          return { element, src:"" };
+          return { element, frame:null };
         });
         parent.insertBefore(motionLayer, parent.querySelector(".hero-veil"));
       }
       const configure = slot => {
-        if (slot.src !== src) {
-          slot.element.style.backgroundImage = "url(" + JSON.stringify(src) + ")";
-          slot.src = src;
-        }
-        slot.element.style.backgroundSize = (image.naturalWidth*kx)+"px "+(image.naturalHeight*ky)+"px";
-        slot.element.style.backgroundPosition = (dx-sx*kx)+"px "+(dy-sy*ky)+"px";
+        Object.assign(image.style,{position:"absolute",display:"block",maxWidth:"none",maxHeight:"none",
+          left:dx+"px",top:dy+"px",width:dw+"px",height:dh+"px",objectFit:"fill"});
+        if (slot.frame?.image !== image) { slot.element.replaceChildren(image); slot.frame=frame; }
       };
-      // Within an already-decoded sheet, update just the background position.
-      // Keep the previous complete surface in place when changing sheets.
-      if (motionActive >= 0 && motionSlots[motionActive].src === src) {
-        motionSwapId++; motionPending = null;
-        configure(motionSlots[motionActive]);
-        motionIsSharp = sharp;
-        return true;
+      if (motionActive >= 0 && motionSlots[motionActive].frame?.image === image) {
+        motionSwapId++; motionPending=null;
+        configure(motionSlots[motionActive]); motionIsSharp=true; return true;
       }
       const slotIndex = motionActive === 0 ? 1 : 0;
       const slot = motionSlots[slotIndex];
       configure(slot);
       slot.element.style.visibility = "visible";
       slot.element.style.zIndex = "0";
-      if (motionPending?.src === src && motionPending.slotIndex === slotIndex) {
-        motionPending.sharp = sharp;
-        return true;
-      }
+      if (motionPending?.image === image) return true;
       const token = ++motionSwapId;
-      motionPending = { src, slotIndex, sharp };
-      // Commit the new whole surface together, after its style has been staged.
+      motionPending = { image, slotIndex };
       requestAnimationFrame(() => {
         if (token !== motionSwapId || !isMobileHero() || !motionPending || current <= 0) return;
         const previous = motionActive;
         slot.element.style.zIndex = "1";
         if (previous >= 0) motionSlots[previous].element.style.zIndex = "0";
-        motionActive = slotIndex;
-        motionIsSharp = motionPending.sharp;
-        motionPending = null;
-        motionLayer.style.visibility = "visible";
-        motionLayer.style.opacity = "1";
+        motionActive=slotIndex; motionIsSharp=true; motionPending=null;
+        motionLayer.style.visibility = "visible"; motionLayer.style.opacity = "1";
+        // Once the first standalone image is actually presented, the poster
+        // is removed from the painting stack, never allowed to bleed through.
+        requestAnimationFrame(() => {
+          if (current > 0 && motionActive >= 0 && isMobileHero() && frameEl) frameEl.style.visibility="hidden";
+        });
+        cleanupPrepared();
       });
       return true;
     };
@@ -571,23 +656,31 @@
         if (canvas) canvas.style.visibility = "hidden";
         if (frameEl) frameEl.hidden = false;
         if (index === 0) {
-          motionSwapId++; motionPending = null; motionActive = -1;
-          if (motionLayer) { motionLayer.style.visibility = "hidden"; motionLayer.style.opacity = "0"; }
-          for (const slot of motionSlots) slot.element.style.visibility = "hidden";
-          if (frameEl) frameEl.style.transform = "";
-          motionIsSharp = false;
+          motionSwapId++; motionPending=null; motionActive=-1;
+          if (frameEl) { frameEl.style.visibility=""; frameEl.style.transform=""; }
+          if (motionLayer) { motionLayer.style.visibility="hidden"; motionLayer.style.opacity="0"; }
+          for (const slot of motionSlots) slot.element.style.visibility="hidden";
+          motionIsSharp=false;
+          trimExtractQueue(MOBILE_GATE_START);
+          for (let i=MOBILE_GATE_START;i<MOBILE_GATE_START+3;i++) prepareStill(readyHighFrame(i));
           return;
         }
-        if (frameEl) frameEl.style.transform = "";
-        let frame = readyHighFrame(index);
-        if (!frame) frame = readyHighFrame(index-1) || readyHighFrame(index+1);
-        if (frame && drawMobile(frame,true)) return;
-        // Preserve the last sharp image instead of replacing it with a blurred
-        // preview while the new native-resolution frame is arriving.
-        if (!motionIsSharp && !motionPending?.sharp) {
-          frame = previewFrameAt(index);
-          if (frame) drawMobile(frame,false);
+        trimExtractQueue(index);
+        let frame=prepareStill(readyHighFrame(index),true);
+        // Pre-extract nearby frames in the direction of the scroll, without
+        // ever presenting the atlas or lowering the moving image resolution.
+        const direction = index < (mobileDisplay ?? index) ? -1 : 1;
+        for (const d of [direction,2*direction,3*direction,-direction]) prepareStill(readyHighFrame(index+d));
+        if (!frame) {
+          for (const d of [1,-1,2,-2]) {
+            const nearby=readyHighFrame(index+d);
+            if (nearby?.atlas) frame=preparedFrames.get(stillKey(nearby))?.value || null;
+            else if (nearby) frame=prepareStill(nearby);
+            if (frame) break;
+          }
         }
+        if (frame && drawMobile(frame)) mobileDisplay=index;
+        // Keep the last complete frame during any network/decoding delay.
         return;
       }
       const ready = nearestReady(index);
@@ -799,9 +892,9 @@
       // The poster and first high-resolution atlas have priority. The optional
       // existing preview is requested only when motion needs it and no sharp
       // image is available, never during the initial page load.
-      if (mobile && index > 0 && !motionIsSharp && !readyHighFrame(index)) loadPreview();
+      // Do not download or display a lower-resolution preview sheet.
       if (index !== current) current = index;
-      const paintKey = index === 0 ? Math.round(mobileZoom*10000)/10000 : index;
+      const paintKey = index;
       if (!mobile || lastPaintedPosition !== paintKey) {
         paint(index, mobileZoom, mobileBlend, lastFrameMix);
         if (mobile) lastPaintedPosition = paintKey;
@@ -851,7 +944,10 @@
       if (motionLayer) motionLayer.remove();
       motionSwapId++; motionPending = null; motionActive = -1;
       motionLayer = null; motionSlots = []; motionIsSharp = false;
-      if (frameEl) { frameEl.hidden = false; frameEl.style.transform = ""; }
+      extractQueue.length=0;
+      for (const entry of preparedFrames.values()) if (entry.value?.blobUrl) URL.revokeObjectURL(entry.value.blobUrl);
+      preparedFrames.clear();
+      if (frameEl) { frameEl.hidden = false; frameEl.style.transform = ""; frameEl.style.visibility = ""; }
       setScrollHeight(); enqueue(0, true); kick();
     });
     window.addEventListener("scroll", kick, { passive: true });

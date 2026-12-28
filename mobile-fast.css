@@ -2979,5 +2979,6 @@ h1, h2, h3 {
   .hero--video .hero-canvas { visibility:hidden !important; display:none !important; }
   .hero--video .hero-frame-img { display:block; background:transparent; transform:none !important; }
   .hero--video .hero-mobile-motion { position:absolute; inset:0; z-index:1; overflow:hidden; pointer-events:none; visibility:hidden; opacity:0; }
-  .hero--video .hero-mobile-motion-surface { position:absolute; inset:0; visibility:hidden; background-repeat:no-repeat; background-origin:border-box; image-rendering:auto; pointer-events:none; contain:paint; }
+  .hero--video .hero-mobile-motion-surface { position:absolute; inset:0; visibility:hidden; overflow:hidden; pointer-events:none; }
+  .hero--video .hero-mobile-motion-surface img { image-rendering:auto; user-select:none; -webkit-user-select:none; pointer-events:none; }
 }
