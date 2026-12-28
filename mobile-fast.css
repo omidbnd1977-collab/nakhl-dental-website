@@ -2972,3 +2972,13 @@ h1, h2, h3 {
     transition:none!important; will-change:transform; pointer-events:none;
   }
 }
+
+/* Mobile Safari: the original poster is always visible underneath the native
+   resolution frame layer. Never expose an opaque/empty canvas to the user. */
+@media (max-width: 899px) {
+  .hero--video .hero-canvas { visibility:hidden !important; display:none !important; }
+  .hero--video .hero-frame-img { display:block; background:transparent; transform-origin:center center; }
+  .hero--video .hero-mobile-motion { position:absolute; inset:0; z-index:1; overflow:hidden; pointer-events:none; visibility:hidden; }
+  .hero--video .hero-mobile-motion-clip { position:absolute; overflow:hidden; pointer-events:none; direction:ltr; }
+  .hero--video .hero-mobile-motion-clip img { image-rendering:auto; user-select:none; -webkit-user-select:none; }
+}

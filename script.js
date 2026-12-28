@@ -249,6 +249,8 @@
     const LOOKAHEAD = 10;
     const MAX_INFLIGHT = 4;
     const MOBILE_FIRST_FRAME = "assets/hero-frames/f-001-mobile-fast.webp";
+    const MOBILE_JPEG_FRAME = "assets/hero-frames/f-001-mobile.jpg";
+    let posterFallback = false;
     const MOBILE_GATE_START = 25; // First visible movement of the outer gate
     const MOBILE_POSTER_HOLD = 0.085;
     const MOBILE_ATLAS_SIZE = 8;
@@ -315,7 +317,7 @@
       window.matchMedia("(max-width: 899px)").matches;
     const frameUrl = (i) => {
       if (isMobileHero()) {
-        if (i === 0) return MOBILE_FIRST_FRAME;
+        if (i === 0) return posterFallback ? MOBILE_JPEG_FRAME : MOBILE_FIRST_FRAME;
         // Mobile index 1 must be the actual original frame 001.
         return `assets/hero-frames/f-${String(i).padStart(3, "0")}.jpg`;
       }
@@ -342,6 +344,8 @@
     let lastMobileTick = 0;
     let lastPaintedPosition = -1;
     let latestTargetIndex = -1;
+    let motionLayer = null, motionClip = null, motionImage = null;
+    let motionIsSharp = false;
 
     const setScrollHeight = () => {
       const mobile = isMobileHero();
@@ -354,19 +358,25 @@
     setScrollHeight();
 
     if (canvas) {
-      ctx = canvas.getContext("2d", { alpha: false });
       const fit = () => {
+        // Safari mobile uses a clipped HTML image instead of an opaque canvas.
+        if (isMobileHero()) {
+          canvas.style.visibility = "hidden";
+          if (canvas.width !== 1 || canvas.height !== 1) { canvas.width = 1; canvas.height = 1; }
+          if (frameEl) frameEl.hidden = false;
+          lastPaintedPosition = -1;
+          return;
+        }
+        if (!ctx) ctx = canvas.getContext("2d", { alpha: false });
+        if (!ctx) return;
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
         const w = pin?.clientWidth || window.innerWidth;
         const h = pin?.clientHeight || window.innerHeight;
-        if (isMobileHero() && current >= 0 && canvas.width === Math.round(w * dpr) && canvas.height === Math.round(h * dpr)) return;
-        if (isMobileHero() && current >= 0) { canvas.style.visibility = "hidden"; if (frameEl) frameEl.hidden = false; }
         canvas.width = Math.round(w * dpr);
         canvas.height = Math.round(h * dpr);
         canvas.style.width = `${w}px`;
         canvas.style.height = `${h}px`;
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        if (isMobileHero()) { ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high"; }
         if (current >= 0) paint(current, lastMobileZoom, lastMobileBlend, lastFrameMix);
       };
       fit();
@@ -425,6 +435,50 @@
       if (isMobileHero() || canvas.style.visibility === "hidden") canvas.style.visibility = "visible";
     };
 
+    // Same native source pixels and same camera crop as coverDraw, but no
+    // mobile canvas backing store, texture upload, or black opaque surface.
+    const drawMobile = (frame, sharp) => {
+      const image = frame.atlas || frame;
+      if (!image.complete || !image.naturalWidth || !image.naturalHeight) return false;
+      const parent = canvas?.parentElement || frameEl?.closest(".hero-media");
+      const cw = parent?.clientWidth || pin?.clientWidth || 0;
+      const ch = parent?.clientHeight || pin?.clientHeight || 0;
+      if (!parent || !cw || !ch || image === frameEl) return false;
+      const ir = frame.naturalWidth / frame.naturalHeight;
+      let dw = Math.max(cw, ch*ir), dh = dw/ir;
+      let dx = (cw-dw)/2;
+      const match = (frame.currentSrc || frame.src || "").match(/\/f-(\d{3})\.jpg(?:[?#]|$)/);
+      const number = match ? Number(match[1]) : 0;
+      if (number >= MOBILE_GATE_START && number <= 52) {
+        const t = clamp01((number-45)/7), release = t*t*(3-2*t);
+        const cropScale = Math.max(1, cw/(dw*(0.37+0.63*release)));
+        dw *= cropScale; dh *= cropScale;
+        dx = Math.max(cw-dw, Math.min((cw-dw)/2, -dw*0.34*(1-release)));
+      }
+      const dy = (ch-dh)/2;
+      if (frame.atlas && frame.portrait) { dx += dw*CROP_X/SOURCE_WIDTH; dw *= CROP_WIDTH/SOURCE_WIDTH; }
+      const sx = frame.sx || 0, sy = frame.sy || 0;
+      const sw = frame.sourceWidth || image.naturalWidth, sh = frame.sourceHeight || image.naturalHeight;
+      const kx = dw/sw, ky = dh/sh;
+      if (!motionLayer) {
+        motionLayer = document.createElement("div");
+        motionLayer.className = "hero-mobile-motion";
+        motionLayer.setAttribute("aria-hidden","true");
+        motionClip = document.createElement("div");
+        motionClip.className = "hero-mobile-motion-clip";
+        motionLayer.appendChild(motionClip);
+        parent.insertBefore(motionLayer, parent.querySelector(".hero-veil"));
+      }
+      Object.assign(motionClip.style, {left:dx+"px", top:dy+"px", width:dw+"px", height:dh+"px"});
+      Object.assign(image.style, {position:"absolute", display:"block", maxWidth:"none", maxHeight:"none",
+        width:(image.naturalWidth*kx)+"px", height:(image.naturalHeight*ky)+"px",
+        left:(-sx*kx)+"px", top:(-sy*ky)+"px", pointerEvents:"none", objectFit:"fill"});
+      if (motionImage !== image) { motionClip.replaceChildren(image); motionImage = image; }
+      motionLayer.style.visibility = "visible";
+      motionIsSharp = sharp;
+      return true;
+    };
+
     const usableImage = index => {
       const img = images[index];
       return img?.complete && img.naturalWidth && (!isMobileHero() || !img.portrait || usePortraitAtlas()) ? img : null;
@@ -466,24 +520,25 @@
     };
 
     const paint = (index, mobileZoom = lastMobileZoom, mobileBlend = lastMobileBlend, frameMix = lastFrameMix) => {
-      if (canvas && ctx && isMobileHero() && images[0]?.complete && images[0].naturalWidth) {
-        const firstFrame = images[0];
+      if (isMobileHero()) {
+        if (canvas) canvas.style.visibility = "hidden";
+        if (frameEl) frameEl.hidden = false;
         if (index === 0) {
-          coverDraw(firstFrame, mobileZoom, 1, true);
-          if (frameEl) frameEl.hidden = true;
+          if (motionLayer) motionLayer.style.visibility = "hidden";
+          if (frameEl) frameEl.style.transform = mobileZoom === 1 ? "" : `scale(${mobileZoom})`;
+          motionIsSharp = false;
           return;
         }
-        // Never cross-fade two moving frames: this creates ghosting. A ready
-        // sharp frame (even one adjacent frame) is always preferred over preview.
+        if (frameEl) frameEl.style.transform = "";
         let frame = readyHighFrame(index);
-        if (!frame) {
-          for (let d=1; d<=1 && !frame; d++) frame = readyHighFrame(index-d) || readyHighFrame(index+d);
+        if (!frame) frame = readyHighFrame(index-1) || readyHighFrame(index+1);
+        if (frame && drawMobile(frame,true)) return;
+        // Preserve the last sharp image instead of replacing it with a blurred
+        // preview while the new native-resolution frame is arriving.
+        if (!motionIsSharp) {
+          frame = previewFrameAt(index);
+          if (frame) drawMobile(frame,false);
         }
-        if (!frame) frame = previewFrameAt(index);
-        if (frame) coverDraw(frame, 1, 1, true);
-        else if (canvas.style.visibility !== "visible") coverDraw(firstFrame, mobileZoom, 1, true);
-        // Keep the last clear frame during the very first network delay.
-        if (frameEl) frameEl.hidden = true;
         return;
       }
       const ready = nearestReady(index);
@@ -568,7 +623,7 @@
         latestTargetIndex = target;
         // The HTML portrait is the critical image. Don't compete with it at rest.
         if (index === 0 && target === 0) {
-          if (!frameEl || (frameEl.complete && !frameEl.naturalWidth)) enqueue(0, true);
+          if (!frameEl) enqueue(0, true);
           if (!reduceMotion && progressFromScroll() > 0) {
             if (!readyHighFrame(MOBILE_GATE_START)) enqueue(MOBILE_GATE_START,true);
             if (!readyHighFrame(MOBILE_GATE_START+MOBILE_ATLAS_SIZE)) enqueue(MOBILE_GATE_START+MOBILE_ATLAS_SIZE,false);
@@ -614,8 +669,19 @@
         current = 0;
         paint(0);
       };
+      const recoverPoster = () => {
+        if (!isMobileHero() || posterFallback) return;
+        posterFallback = true;
+        const webp = frameEl.closest("picture")?.querySelector('source[type="image/webp"]');
+        if (webp) { webp.removeAttribute("type"); webp.srcset = MOBILE_JPEG_FRAME; }
+        else frameEl.src = MOBILE_JPEG_FRAME;
+      };
+      frameEl.addEventListener("error", recoverPoster);
       if (frameEl.complete && frameEl.naturalWidth) bindPoster();
-      else frameEl.addEventListener("load", bindPoster, { once: true });
+      else {
+        frameEl.addEventListener("load", bindPoster, { once: true });
+        if (frameEl.complete && !frameEl.naturalWidth) recoverPoster();
+      }
     }
     if (!isMobileHero() || !frameEl) enqueue(0, true);
 
@@ -673,6 +739,10 @@
       if (mobile && reduceMotion) { lastMobileBlend = 1; lastFrameMix = 0; }
       const targetIndex = mobile && !reduceMotion ? (target <= MOBILE_POSTER_HOLD ? 0 : Math.round(mobileFramePosition(target))) : index;
       ensureAround(index, targetIndex);
+      // The poster and first high-resolution atlas have priority. The optional
+      // existing preview is requested only when motion needs it and no sharp
+      // image is available, never during the initial page load.
+      if (mobile && index > 0 && !motionIsSharp && !readyHighFrame(index)) loadPreview();
       if (index !== current) current = index;
       const paintKey = index === 0 ? Math.round(mobileZoom*10000)/10000 : index;
       if (!mobile || lastPaintedPosition !== paintKey) {
@@ -719,8 +789,10 @@
       atlasCache.clear(); mobileDisplay = null; lastMobileTick = 0; lastPaintedPosition = -1; latestTargetIndex = -1;
       current = -1; lastMobileZoom = 1; lastMobileBlend = 1; lastFrameMix = 0;
       if (canvas) canvas.style.visibility = "hidden";
-      if (frameEl) frameEl.hidden = false;
-      setScrollHeight(); enqueue(0, true); loadPreview(); kick();
+      if (motionLayer) motionLayer.remove();
+      motionLayer = motionClip = motionImage = null; motionIsSharp = false;
+      if (frameEl) { frameEl.hidden = false; frameEl.style.transform = ""; }
+      setScrollHeight(); enqueue(0, true); kick();
     });
     window.addEventListener("scroll", kick, { passive: true });
     window.addEventListener("touchmove", kick, { passive: true });
@@ -728,7 +800,7 @@
       "resize",
       () => {
         setScrollHeight();
-        if (isMobileHero()) { loadPreview(); lastPaintedPosition = -1; }
+        if (isMobileHero()) { lastPaintedPosition = -1; }
         kick();
       },
       { passive: true }
@@ -737,8 +809,7 @@
     // Warm a few early frames after first paint without saturating the network
     const warm = () => {
       if (isMobileHero()) {
-        // Preview comes first; if it is unavailable, the original high-res
-        // gate frame is still warmed as a fallback.
+        // Warm the first sharp gate group after the poster is ready.
         if (!reduceMotion && current === 0 && latestTargetIndex === 0 && !document.hidden && !readyHighFrame(MOBILE_GATE_START)) enqueue(MOBILE_GATE_START, false);
       } else for (let i = 1; i <= 12; i++) enqueue(i, false);
     };
@@ -746,14 +817,13 @@
       if ("requestIdleCallback" in window) {
         requestIdleCallback(warm, { timeout: 1200 });
       } else {
-        setTimeout(warm, 400);
+        setTimeout(warm, isMobileHero() ? 750 : 400);
       }
     };
     if (isMobileHero() && frameEl && !frameEl.complete) {
       frameEl.addEventListener("load", scheduleWarm, { once: true });
     } else scheduleWarm();
 
-    loadPreview();
     kick();
   }
 
