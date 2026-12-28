@@ -2982,3 +2982,8 @@ h1, h2, h3 {
   .hero--video .hero-mobile-motion-surface { position:absolute; inset:0; visibility:hidden; overflow:hidden; pointer-events:none; }
   .hero--video .hero-mobile-motion-surface img { image-rendering:auto; user-select:none; -webkit-user-select:none; pointer-events:none; }
 }
+
+/* Native prepared frames: no layer transitions or transforms during mobile scroll. */
+@media (max-width:899px) {
+  .hero--video .hero-mobile-motion, .hero--video .hero-mobile-motion-surface, .hero--video .hero-mobile-motion-surface img { transition:none !important; animation:none !important; }
+}
