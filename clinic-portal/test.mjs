@@ -38,3 +38,19 @@ test('demo workflow, isolation, CSRF, conflict, scheduling and notifications',as
  assert.equal((await call('/api/doctor/book',{patient,slot:next.id})).status,404);
  cookie=old;
 });
+test('same-site static form frontend uses isolated demo sessions with exact origin and CSRF',async()=>{
+ const origin='https://nakhl-dental-refresh.onrender.com';
+ const options=await fetch(base+'/api/session',{method:'OPTIONS',headers:{Origin:origin,'Access-Control-Request-Method':'GET','Access-Control-Request-Headers':'authorization'}});
+ assert.equal(options.status,204);assert.equal(options.headers.get('access-control-allow-origin'),origin);
+ let r=await fetch(base+'/api/session',{headers:{Origin:origin}});assert.equal(r.status,200);assert.equal(r.headers.get('set-cookie'),null);const s=await r.json();assert.match(s.token,/^[a-f0-9]{64}$/);
+ const auth={Origin:origin,Authorization:'Bearer '+s.token};
+ const post=(path,data,headers=auth)=>fetch(base+path,{method:'POST',headers:{...headers,'Content-Type':'application/json','X-CSRF-Token':s.csrf},body:JSON.stringify(data)});
+ assert.equal((await fetch(base+'/api/slots',{headers:{Origin:origin}})).status,401);
+ assert.equal((await fetch(base+'/api/session',{headers:{...auth,Origin:'https://example.com'}})).status,403);
+ assert.equal((await post('/api/patient/verify',{variant:'0',code:'123456'})).status,200);
+ assert.equal((await post('/api/request',{kind:'consultation',variant:'0',sample:true,consent:true})).status,201);
+ assert.equal((await post('/api/doctor/login',{})).status,200);
+ r=await fetch(base+'/api/doctor/dashboard',{headers:auth});assert.equal(r.status,200);assert.equal((await r.json()).consultations.length,2);
+ r=await fetch(base+'/api/session',{headers:auth});assert.equal((await r.json()).token,s.token);
+ r=await fetch(base+'/api/session',{headers:{Origin:origin}});assert.notEqual((await r.json()).token,s.token);
+});

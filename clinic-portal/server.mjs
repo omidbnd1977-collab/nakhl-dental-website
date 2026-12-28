@@ -43,17 +43,19 @@ function seed(tenant){
   run('INSERT INTO consultations VALUES(?,?,?,?,?,?)',uuid(),tenant,p,'new','',now());
 }
 const SESSION_TTL=4*60*60*1000;
-function session(req,res){
-  const token=(req.headers.cookie||'').match(/(?:^|;\s*)nakhl_demo=([a-f0-9]{64})(?:;|$)/)?.[1];
+const FRONTEND_ORIGIN='https://nakhl-dental-refresh.onrender.com';
+function session(req,res,crossOrigin=false,bootstrap=false){
+  const token=crossOrigin?(req.headers.authorization||'').match(/^Bearer ([a-f0-9]{64})$/)?.[1]:(req.headers.cookie||'').match(/(?:^|;\s*)nakhl_demo=([a-f0-9]{64})(?:;|$)/)?.[1];
   let s=token?one('SELECT * FROM sessions WHERE id=? AND expires>?',token,Date.now()):null;
   if(!s){
+    if(crossOrigin&&!bootstrap)fail(401,'نشست آزمایشی منقضی شده است؛ صفحه را تازه‌سازی کنید.');
     const id=randomBytes(32).toString('hex'),csrf=randomBytes(32).toString('hex');
     // Keep demo memory bounded; reject excessive sessions instead of growing without limit.
     if(one('SELECT COUNT(*) AS n FROM sessions').n>=300)fail(503,'ظرفیت نسخه نمایشی تکمیل است؛ بعداً تلاش کنید.');
     tx(()=>{run('INSERT INTO sessions(id,csrf,doctor,expires) VALUES(?,?,0,?)',id,csrf,Date.now()+SESSION_TTL);seed(id);});
     s=one('SELECT * FROM sessions WHERE id=?',id);
     const secure=process.env.RENDER==='true'||req.headers['x-forwarded-proto']==='https';
-    res.setHeader('Set-Cookie',`nakhl_demo=${id}; HttpOnly; SameSite=Lax; Path=/; Max-Age=14400${secure?'; Secure':''}`);
+    if(!crossOrigin)res.setHeader('Set-Cookie',`nakhl_demo=${id}; HttpOnly; SameSite=Lax; Path=/; Max-Age=14400${secure?'; Secure':''}`);
   }
   return s;
 }
@@ -103,8 +105,18 @@ const server=http.createServer(async(req,res)=>{
       res.writeHead(200,{'Content-Type':type,'Cache-Control':f.startsWith('brand/')?'public, max-age=86400':'no-store'});return res.end(readFileSync(resolve(ROOT,'public',f)));
     }
     if(!path.startsWith('/api/'))return json(res,404,{error:'صفحه پیدا نشد.'});
-    const s=session(req,res),tenant=s.id;
-    if(req.method==='GET'&&path==='/api/session')return json(res,200,{csrf:s.csrf,doctor:!!s.doctor,mode:'demo'});
+    const crossOrigin=req.headers.origin===FRONTEND_ORIGIN;
+    if(crossOrigin){
+      res.setHeader('Access-Control-Allow-Origin',FRONTEND_ORIGIN);
+      res.setHeader('Vary','Origin');
+      res.setHeader('Access-Control-Allow-Methods','GET, POST, OPTIONS');
+      res.setHeader('Access-Control-Allow-Headers','Authorization, Content-Type, X-CSRF-Token');
+      res.setHeader('Access-Control-Max-Age','600');
+      if(req.method==='OPTIONS'){res.writeHead(204);return res.end();}
+    }else if(req.headers.authorization){return json(res,403,{error:'مبدأ نشست مجاز نیست.'});}
+    const bootstrap=req.method==='GET'&&path==='/api/session';
+    const s=session(req,res,crossOrigin,bootstrap),tenant=s.id;
+    if(bootstrap)return json(res,200,{csrf:s.csrf,doctor:!!s.doctor,mode:'demo',...(crossOrigin?{token:s.id}:{})});
     if(req.method==='GET'&&path==='/api/slots')return json(res,200,{slots:slots(tenant).filter(x=>x.active&&!x.booked&&future(x.start))});
     if(req.method==='GET'&&path==='/api/doctor/dashboard'){doctor(s);return json(res,200,dashboard(tenant));}
     if(req.method!=='POST')return json(res,404,{error:'مسیر پیدا نشد.'});
