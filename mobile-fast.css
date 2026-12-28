@@ -2977,8 +2977,7 @@ h1, h2, h3 {
    resolution frame layer. Never expose an opaque/empty canvas to the user. */
 @media (max-width: 899px) {
   .hero--video .hero-canvas { visibility:hidden !important; display:none !important; }
-  .hero--video .hero-frame-img { display:block; background:transparent; transform-origin:center center; }
-  .hero--video .hero-mobile-motion { position:absolute; inset:0; z-index:1; overflow:hidden; pointer-events:none; visibility:hidden; }
-  .hero--video .hero-mobile-motion-clip { position:absolute; overflow:hidden; pointer-events:none; direction:ltr; }
-  .hero--video .hero-mobile-motion-clip img { image-rendering:auto; user-select:none; -webkit-user-select:none; }
+  .hero--video .hero-frame-img { display:block; background:transparent; transform:none !important; }
+  .hero--video .hero-mobile-motion { position:absolute; inset:0; z-index:1; overflow:hidden; pointer-events:none; visibility:hidden; opacity:0; }
+  .hero--video .hero-mobile-motion-surface { position:absolute; inset:0; visibility:hidden; background-repeat:no-repeat; background-origin:border-box; image-rendering:auto; pointer-events:none; contain:paint; }
 }

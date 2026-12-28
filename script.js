@@ -290,14 +290,16 @@
         if (current === 0 && latestTargetIndex === 0) image.fetchPriority = "low";
         entry = { pending:true };
         entry.promise = new Promise((resolve,reject) => {
-          image.onload = () => {
-            entry.pending = false;
+          image.onload = async () => {
             const w = portrait ? SHARP_WIDTH : MOBILE_ATLAS_WIDTH;
             const h = portrait ? SHARP_HEIGHT : MOBILE_ATLAS_HEIGHT;
-            if (image.naturalWidth < 4*w || image.naturalHeight < 2*h) {
-              atlasFailed.add(key); atlasCache.delete(key); reject(new Error("Invalid atlas")); return;
+            try {
+              if (image.naturalWidth < 4*w || image.naturalHeight < 2*h) throw new Error("Invalid atlas");
+              if (typeof image.decode === "function") await image.decode();
+              entry.pending = false; entry.image=image; resolve(image);
+            } catch (error) {
+              entry.pending = false; atlasFailed.add(key); atlasCache.delete(key); reject(error);
             }
-            entry.image=image; resolve(image);
           };
           image.onerror = () => { entry.pending=false; atlasFailed.add(key); atlasCache.delete(key); reject(new Error("Atlas unavailable")); };
           image.src = `assets/hero-mobile-atlas/${portrait?"p":"a"}-${String(group).padStart(2,"0")}.webp`;
@@ -344,7 +346,8 @@
     let lastMobileTick = 0;
     let lastPaintedPosition = -1;
     let latestTargetIndex = -1;
-    let motionLayer = null, motionClip = null, motionImage = null;
+    let motionLayer = null, motionSlots = [], motionActive = -1;
+    let motionPending = null, motionSwapId = 0;
     let motionIsSharp = false;
 
     const setScrollHeight = () => {
@@ -435,8 +438,9 @@
       if (isMobileHero() || canvas.style.visibility === "hidden") canvas.style.visibility = "visible";
     };
 
-    // Same native source pixels and same camera crop as coverDraw, but no
-    // mobile canvas backing store, texture upload, or black opaque surface.
+    // Mobile paints a complete viewport-sized image. Avoid a giant, moving
+    // clipped img surface: WebKit can rasterize its tiles at different times.
+    // The existing atlas pixels and virtual camera crop stay unchanged.
     const drawMobile = (frame, sharp) => {
       const image = frame.atlas || frame;
       if (!image.complete || !image.naturalWidth || !image.naturalHeight) return false;
@@ -455,33 +459,76 @@
         dw *= cropScale; dh *= cropScale;
         dx = Math.max(cw-dw, Math.min((cw-dw)/2, -dw*0.34*(1-release)));
       }
-      const dy = (ch-dh)/2;
+      let dy = (ch-dh)/2;
       if (frame.atlas && frame.portrait) { dx += dw*CROP_X/SOURCE_WIDTH; dw *= CROP_WIDTH/SOURCE_WIDTH; }
+      // Cover every pixel, including fractional-pixel edges on high-DPR phones.
+      const fit = Math.max(1,(cw+2)/dw,(ch+2)/dh);
+      dx -= dw*(fit-1)/2; dy -= dh*(fit-1)/2;
+      dw *= fit; dh *= fit;
+      dx = Math.max(cw+1-dw,Math.min(-1,dx));
+      dy = Math.max(ch+1-dh,Math.min(-1,dy));
       const sx = frame.sx || 0, sy = frame.sy || 0;
       const sw = frame.sourceWidth || image.naturalWidth, sh = frame.sourceHeight || image.naturalHeight;
       const kx = dw/sw, ky = dh/sh;
+      const src = image.currentSrc || image.src;
+      if (!src) return false;
       if (!motionLayer) {
         motionLayer = document.createElement("div");
         motionLayer.className = "hero-mobile-motion";
         motionLayer.setAttribute("aria-hidden","true");
-        motionClip = document.createElement("div");
-        motionClip.className = "hero-mobile-motion-clip";
-        motionLayer.appendChild(motionClip);
+        motionSlots = [0,1].map(() => {
+          const element = document.createElement("div");
+          element.className = "hero-mobile-motion-surface";
+          motionLayer.appendChild(element);
+          return { element, src:"" };
+        });
         parent.insertBefore(motionLayer, parent.querySelector(".hero-veil"));
       }
-      Object.assign(motionClip.style, {left:dx+"px", top:dy+"px", width:dw+"px", height:dh+"px"});
-      Object.assign(image.style, {position:"absolute", display:"block", maxWidth:"none", maxHeight:"none",
-        width:(image.naturalWidth*kx)+"px", height:(image.naturalHeight*ky)+"px",
-        left:(-sx*kx)+"px", top:(-sy*ky)+"px", pointerEvents:"none", objectFit:"fill"});
-      if (motionImage !== image) { motionClip.replaceChildren(image); motionImage = image; }
-      motionLayer.style.visibility = "visible";
-      motionIsSharp = sharp;
+      const configure = slot => {
+        if (slot.src !== src) {
+          slot.element.style.backgroundImage = "url(" + JSON.stringify(src) + ")";
+          slot.src = src;
+        }
+        slot.element.style.backgroundSize = (image.naturalWidth*kx)+"px "+(image.naturalHeight*ky)+"px";
+        slot.element.style.backgroundPosition = (dx-sx*kx)+"px "+(dy-sy*ky)+"px";
+      };
+      // Within an already-decoded sheet, update just the background position.
+      // Keep the previous complete surface in place when changing sheets.
+      if (motionActive >= 0 && motionSlots[motionActive].src === src) {
+        motionSwapId++; motionPending = null;
+        configure(motionSlots[motionActive]);
+        motionIsSharp = sharp;
+        return true;
+      }
+      const slotIndex = motionActive === 0 ? 1 : 0;
+      const slot = motionSlots[slotIndex];
+      configure(slot);
+      slot.element.style.visibility = "visible";
+      slot.element.style.zIndex = "0";
+      if (motionPending?.src === src && motionPending.slotIndex === slotIndex) {
+        motionPending.sharp = sharp;
+        return true;
+      }
+      const token = ++motionSwapId;
+      motionPending = { src, slotIndex, sharp };
+      // Commit the new whole surface together, after its style has been staged.
+      requestAnimationFrame(() => {
+        if (token !== motionSwapId || !isMobileHero() || !motionPending || current <= 0) return;
+        const previous = motionActive;
+        slot.element.style.zIndex = "1";
+        if (previous >= 0) motionSlots[previous].element.style.zIndex = "0";
+        motionActive = slotIndex;
+        motionIsSharp = motionPending.sharp;
+        motionPending = null;
+        motionLayer.style.visibility = "visible";
+        motionLayer.style.opacity = "1";
+      });
       return true;
     };
 
     const usableImage = index => {
       const img = images[index];
-      return img?.complete && img.naturalWidth && (!isMobileHero() || !img.portrait || usePortraitAtlas()) ? img : null;
+      return img?.complete && img.naturalWidth && (!isMobileHero() || ((index === 0 || img.atlas || img._nakhlDecoded) && (!img.portrait || usePortraitAtlas()))) ? img : null;
     };
     const readyHighFrame = index => {
       const loaded = usableImage(index);
@@ -524,8 +571,10 @@
         if (canvas) canvas.style.visibility = "hidden";
         if (frameEl) frameEl.hidden = false;
         if (index === 0) {
-          if (motionLayer) motionLayer.style.visibility = "hidden";
-          if (frameEl) frameEl.style.transform = mobileZoom === 1 ? "" : `scale(${mobileZoom})`;
+          motionSwapId++; motionPending = null; motionActive = -1;
+          if (motionLayer) { motionLayer.style.visibility = "hidden"; motionLayer.style.opacity = "0"; }
+          for (const slot of motionSlots) slot.element.style.visibility = "hidden";
+          if (frameEl) frameEl.style.transform = "";
           motionIsSharp = false;
           return;
         }
@@ -535,7 +584,7 @@
         if (frame && drawMobile(frame,true)) return;
         // Preserve the last sharp image instead of replacing it with a blurred
         // preview while the new native-resolution frame is arriving.
-        if (!motionIsSharp) {
+        if (!motionIsSharp && !motionPending?.sharp) {
           frame = previewFrameAt(index);
           if (frame) drawMobile(frame,false);
         }
@@ -580,8 +629,16 @@
           const img = isMobileHero() ? (usableImage(i) || new Image()) : (images[i] || new Image());
           img.decoding = "async";
           images[i] = img;
-          if (img.complete && img.naturalWidth) { done(); return; }
-          img.onload = done;
+          const loaded = async () => {
+            if (isMobileHero() && i > 0) {
+              try { if (typeof img.decode === "function") await img.decode(); }
+              catch { done(); return; }
+              img._nakhlDecoded = true;
+            }
+            done();
+          };
+          if (img.complete && img.naturalWidth) { loaded(); return; }
+          img.onload = loaded;
           img.onerror = done;
           if (!img.src) img.src = frameUrl(i);
         };
@@ -765,7 +822,9 @@
       const image = new Image();
       image.decoding = "async";
       image.fetchPriority = "low";
-      image.onload = () => {
+      image.onload = async () => {
+        try { if (typeof image.decode === "function") await image.decode(); }
+        catch { previewPending[key] = false; return; }
         previewPending[key] = false;
         const w = portrait ? SP_WIDTH*SP_COLS : PREVIEW_WIDTH*PREVIEW_COLS;
         const h = portrait ? SP_HEIGHT*6 : PREVIEW_HEIGHT*7;
@@ -790,7 +849,8 @@
       current = -1; lastMobileZoom = 1; lastMobileBlend = 1; lastFrameMix = 0;
       if (canvas) canvas.style.visibility = "hidden";
       if (motionLayer) motionLayer.remove();
-      motionLayer = motionClip = motionImage = null; motionIsSharp = false;
+      motionSwapId++; motionPending = null; motionActive = -1;
+      motionLayer = null; motionSlots = []; motionIsSharp = false;
       if (frameEl) { frameEl.hidden = false; frameEl.style.transform = ""; }
       setScrollHeight(); enqueue(0, true); kick();
     });
