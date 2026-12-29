@@ -57,6 +57,9 @@ function seed(tenant){
 }
 const SESSION_TTL=4*60*60*1000;
 const FRONTEND_ORIGIN='https://nakhl-dental-refresh.onrender.com';
+const DIRECT_ORIGIN='https://nakhl-dental-portal-demo.onrender.com';
+const DIRECT_HTML="<!doctype html><html lang=\"fa\" dir=\"rtl\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta name=\"robots\" content=\"noindex,nofollow\"><meta name=\"theme-color\" content=\"#153d36\"><title>ورود مستقیم پزشک | کلینیک نخل</title><link rel=\"preconnect\" href=\"https://nakhl-dental-refresh.onrender.com\" crossorigin><link rel=\"stylesheet\" href=\"https://nakhl-dental-refresh.onrender.com/forms/style.css?v=arch3d-20261229b\"><script defer src=\"https://nakhl-dental-refresh.onrender.com/forms/app.js?v=loginfix-20261229\"></script></head><body class=\"doctor-page\"><header class=\"topbar\"><a class=\"brand\" href=\"https://nakhl-dental-refresh.onrender.com/\"><img class=\"brand-logo\" src=\"https://nakhl-dental-refresh.onrender.com/forms/brand/logo-mark.webp\" alt=\"کلینیک نخل\" width=\"48\" height=\"48\"><span><b>کلینیک دندانپزشکی نخل</b><small>ورود مستقیم آزمایشی پزشک</small></span></a><nav><a href=\"https://nakhl-dental-refresh.onrender.com/forms/doctor.html?v=loginfix-20261229\">درگاه اصلی پنل</a></nav></header><div class=\"demo-banner\"><b>نسخه آزمایشی مستقل</b><span>این مسیر از نشست جداگانه استفاده می‌کند. اطلاعات واقعی بیمار وارد نکنید.</span></div><main id=\"app\" class=\"shell\" aria-live=\"polite\"><div class=\"surface loading\">در حال بارگیری پنل پزشک…</div></main><footer><a href=\"https://nakhl-dental-refresh.onrender.com/\">بازگشت به سایت نخل</a><span>سامانه آزمایشی</span></footer></body></html>";
+const DIRECT_ASSETS=new Set(['/forms/brand/logo-mark.webp','/forms/demo-opg.svg','/forms/odontogram/incisor.webp','/forms/odontogram/canine.webp','/forms/odontogram/premolar.webp','/forms/odontogram/molar.webp','/forms/odontogram/fallback.webp','/forms/brand/vazirmatn-arabic-normal.woff2','/forms/brand/vazirmatn-latin-normal.woff2']);
 function session(req,res,crossOrigin=false,bootstrap=false){
   const token=crossOrigin?(req.headers.authorization||'').match(/^Bearer ([a-f0-9]{64})$/)?.[1]:(req.headers.cookie||'').match(/(?:^|;\s*)nakhl_demo=([a-f0-9]{64})(?:;|$)/)?.[1];
   let s=token?one('SELECT * FROM sessions WHERE id=? AND expires>?',token,Date.now()):null;
@@ -121,6 +124,11 @@ const server=http.createServer(async(req,res)=>{
   const url=new URL(req.url,'http://localhost');const path=url.pathname;
   try{
     if(path==='/healthz')return json(res,200,{ok:true,mode:'demo'});
+    if(req.method==='GET'&&path==='/doctor-direct'){
+      res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self' "+FRONTEND_ORIGIN+"; style-src 'self' 'unsafe-inline' "+FRONTEND_ORIGIN+"; img-src 'self' data: "+FRONTEND_ORIGIN+"; font-src 'self' "+FRONTEND_ORIGIN+"; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
+      res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});return res.end(DIRECT_HTML);
+    }
+    if(req.method==='GET'&&DIRECT_ASSETS.has(path)){res.writeHead(302,{Location:FRONTEND_ORIGIN+path,'Cache-Control':'public, max-age=3600'});return res.end();}
     if(req.method==='GET'&&files[path]){
       const f=files[path];const type=f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.js')?'text/javascript; charset=utf-8':f.endsWith('.css')?'text/css; charset=utf-8':f.endsWith('.webp')?'image/webp':f.endsWith('.woff2')?'font/woff2':'image/svg+xml';
       res.writeHead(200,{'Content-Type':type,'Cache-Control':f.startsWith('brand/')?'public, max-age=86400':'no-store'});return res.end(readFileSync(resolve(ROOT,'public',f)));
@@ -135,6 +143,14 @@ const server=http.createServer(async(req,res)=>{
       res.setHeader('Access-Control-Max-Age','600');
       if(req.method==='OPTIONS'){res.writeHead(204);return res.end();}
     }else if(req.headers.authorization){return json(res,403,{error:'مبدأ نشست مجاز نیست.'});}
+    // One explicit same-origin or allowlisted frontend click opens an isolated synthetic demo.
+    // This is not a real physician authentication endpoint; origin and tenant remain restricted.
+    if(req.method==='POST'&&path==='/api/doctor/open'){
+      if(!crossOrigin&&req.headers.origin!==DIRECT_ORIGIN)fail(403,'مبدأ ورود مجاز نیست.');
+      const opened=session(req,res,crossOrigin,true);
+      run('UPDATE sessions SET doctor=1 WHERE id=?',opened.id);audit(opened.id,'doctor.demo_login',opened.id);
+      return json(res,200,{mode:'demo',doctor:true,csrf:opened.csrf,...(crossOrigin?{token:opened.id}:{}),dashboard:dashboard(opened.id)});
+    }
     const bootstrap=req.method==='GET'&&path==='/api/session';
     const s=session(req,res,crossOrigin,bootstrap),tenant=s.id;
     if(bootstrap)return json(res,200,{csrf:s.csrf,doctor:!!s.doctor,mode:'demo',...(crossOrigin?{token:s.id}:{})});
