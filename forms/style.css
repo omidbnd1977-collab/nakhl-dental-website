@@ -113,3 +113,50 @@ body{background:radial-gradient(ellipse at 12% 0%,#e0e8da66,transparent 58%),#f7
 @media(max-width:1050px){.odont-arch{grid-template-columns:1fr;gap:7px}.odont-divider{display:none}.odont-quadrant>small{text-align:right;margin-inline:6px}.odont-quadrant{border-top:1px dashed #dbe5dc;padding-top:5px}.odont-teeth{gap:4px}.odont-tooth{min-height:75px}.odont-shape{width:32px}.odont-shape.incisor,.odont-shape.canine{width:25px}.odont-shape.premolar{width:29px}}
 @media(max-width:760px){.doctor-page .odontogram{padding:10px;border-radius:14px}.odont-head{align-items:flex-start;gap:7px}.odont-head h3{font-size:15px!important}.odont-head p{font-size:11px}.odont-switch button{padding:7px 10px;min-height:36px;font-size:11px}.odont-jaw{padding:8px 4px}.odont-teeth{gap:1px}.odont-tooth{min-height:68px;padding:3px 0;border-radius:7px}.odont-shape{width:min(27px,100%);height:36px}.odont-shape.incisor,.odont-shape.canine{width:min(22px,100%)}.odont-shape.premolar{width:min(25px,100%)}.odont-tooth b{font-size:11px}.odont-legend{gap:7px 10px;font-size:10px;margin:12px 0}.odont-selected{padding:9px 8px;gap:5px}.odont-selected .btn{padding:8px;font-size:11px}.odont-selected small{font-size:10px}}
 @media(prefers-reduced-motion:reduce){.odont-tooth{transition:none}}
+/* Occlusal dental arches. Original lightweight 3D-rendered crown textures. */
+.odontogram{--arch-gum:#d5a39a}
+.odont-jaw{background:linear-gradient(180deg,#f9fbf8,#f1f5f0);padding:13px 15px 17px}
+.odont-arch.curved{position:relative;display:block;width:min(100%,740px);height:clamp(242px,32vw,326px);margin:7px auto 0;isolation:isolate;overflow:visible}
+.odont-arch.curved .odont-gum{position:absolute;inset:8% 2.3% 3%;border:clamp(25px,4.6vw,48px) solid #dcb0a5;border-bottom:0;border-radius:49% 49% 0 0 / 94% 94% 0 0;background:radial-gradient(ellipse at 50% 95%,#f6ebe5 0%,#f9f4ed 26%,transparent 51%);box-shadow:inset 0 8px 18px #986d7740,0 -2px 6px #b58b8720;opacity:.76;z-index:-1}
+.odont-jaw.lower .odont-gum{inset:3% 2.3% 8%;border-bottom:clamp(25px,4.6vw,48px) solid #dcb0a5;border-top:0;border-radius:0 0 49% 49% / 0 0 94% 94%;background:radial-gradient(ellipse at 50% 5%,#f6ebe5 0%,#f9f4ed 26%,transparent 51%);box-shadow:inset 0 -8px 18px #986d7740,0 2px 6px #b58b8720}
+.odont-arch.curved .odont-side{position:absolute;top:52%;font-size:11px;color:#536d61;letter-spacing:0;white-space:nowrap;transform:translateY(-50%)}
+.odont-arch.curved .odont-side.right{left:24%}.odont-arch.curved .odont-side.left{right:24%}
+.odont-midline{position:absolute;top:30%;bottom:30%;left:50%;border-left:1px dashed #9cb2a6;pointer-events:none}
+.odont-arch.curved .odont-tooth{position:absolute;left:var(--tx);top:var(--ty);transform:translate(-50%,-50%);width:clamp(43px,6.1vw,65px);height:clamp(52px,6.2vw,65px);min-height:0;gap:0;display:grid;grid-template-rows:minmax(0,1fr) 16px;justify-items:center;place-content:center;padding:1px 2px 0;border-radius:12px;z-index:1;background:transparent;border:1px solid transparent}
+.odont-arch.curved .odont-tooth:hover{transform:translate(-50%,-50%) scale(1.05);background:#ffffffa8;z-index:3}
+.odont-arch.curved .odont-tooth.selected{background:#ffffffba;border:1.5px solid #176a54;box-shadow:0 0 0 3px #176a5422;z-index:4}
+.odont-arch.curved .odont-tooth b{background:#fffaf0ea;color:#354b42;padding:2px 4px;line-height:1;font-size:12px;border-radius:6px;min-width:22px;text-align:center}
+.odont-arch.curved .odont-tooth:not(.unrecorded) b{color:var(--ink);background:#fff}
+.odont-arch.curved .odont-shape,.odont-modal-icon .odont-shape{width:100%;height:100%;display:block;position:relative;transform:rotate(var(--angle,0deg));filter:drop-shadow(0 3px 2px #553c2b45);background-image:var(--crown);background-size:contain;background-repeat:no-repeat;background-position:center}
+.odont-arch.curved .odont-shape:before,.odont-modal-icon .odont-shape:before{display:none}
+.odont-arch.curved .odont-shape:after,.odont-modal-icon .odont-shape:after{content:"";position:absolute;inset:0;mask:var(--crown) center/contain no-repeat;-webkit-mask:var(--crown) center/contain no-repeat;background:var(--tooth,transparent);mix-blend-mode:multiply;opacity:.84}
+.odont-arch.curved .odont-shape.incisor,.odont-modal-icon .odont-shape.incisor{--crown:url('/forms/odontogram/incisor.webp');width:86%}
+.odont-arch.curved .odont-shape.canine,.odont-modal-icon .odont-shape.canine{--crown:url('/forms/odontogram/canine.webp');width:88%}
+.odont-arch.curved .odont-shape.premolar,.odont-modal-icon .odont-shape.premolar{--crown:url('/forms/odontogram/premolar.webp');width:94%}
+.odont-arch.curved .odont-shape.molar,.odont-modal-icon .odont-shape.molar{--crown:url('/forms/odontogram/molar.webp')}
+.odont-arch.curved .unrecorded .odont-shape:after{opacity:0}
+.odont-arch.curved .odont-mark{width:8px;height:8px;top:2px;left:auto;right:3px;box-shadow:0 1px 2px #0002}
+.odont-arch.curved.primary-dentition .odont-tooth{max-width:60px}
+.odont-legend{padding-top:2px}
+.doctor-modal-open{overflow:hidden}
+.odont-dialog{position:fixed;inset:0;margin:auto!important;border:0;border-radius:22px;padding:0;width:min(525px,calc(100% - 24px));max-width:calc(100% - 24px);max-height:calc(100vh - 28px);max-height:calc(100dvh - 28px);background:#fff;color:#163e34;box-shadow:0 22px 85px #0f332d55;overflow:hidden}
+.odont-dialog::backdrop{background:#0b2924a6;backdrop-filter:blur(4px)}
+.odont-dialog[open]{animation:odont-pop .22s cubic-bezier(.2,.8,.2,1) both}
+@keyframes odont-pop{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+.odont-dialog .doctor-exam-form{height:auto;max-height:calc(100vh - 28px);max-height:calc(100dvh - 28px);margin:0;border:0;border-radius:0;background:#fff;padding:0;display:flex;flex-direction:column;overflow:hidden}
+.odont-modal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px;background:linear-gradient(130deg,#204f42,#123c32);color:#fff;flex:none}
+.odont-modal-title{display:flex;align-items:center;min-width:0;gap:12px}.odont-modal-title h3{margin:0!important;font-size:18px!important;color:#fff}.odont-modal-title>div>span{display:block;color:#d4ebe0;font-size:11px;margin-top:5px;line-height:1.5}.odont-modal-icon{display:grid;place-items:center;background:#fffcf0;border-radius:13px;width:50px;height:50px;padding:6px;flex:none}.odont-modal-icon .odont-shape{height:39px}.odont-close{display:grid;place-items:center;border:1px solid #ffffff35;background:#ffffff13;color:#fff;font-size:25px;line-height:1;width:42px;height:42px;border-radius:13px;flex:none}
+.odont-dialog-body{padding:14px 18px;overflow:auto;overscroll-behavior:contain;min-height:0;flex:1;background:#fcfdfb}
+.odont-dialog .doctor-exam-grid{margin:0;gap:11px}.odont-dialog .doctor-exam-grid select{min-height:46px;font-size:16px;font-weight:500;max-width:100%;background:#fff}
+.odont-dialog .field{font-size:12px;color:#355449;gap:5px}.odont-existing{display:flex;align-items:center;justify-content:space-between;gap:6px;border-radius:10px;padding:9px 10px;margin-bottom:12px;background:#edf4ee;color:#4f7162;font-size:11px;line-height:1.7}.odont-existing .btn{font-size:11px;padding:6px 9px;min-height:35px}
+.odont-modal-footer{display:flex!important;align-items:center;justify-content:space-between;gap:8px;flex:none;background:#fff;border-top:1px solid #e1e9e1;padding:13px 18px calc(13px + env(safe-area-inset-bottom,0px));margin:0!important}
+.odont-modal-footer .btn{min-height:46px;flex:1;font-size:13px}.odont-modal-footer .btn.primary{flex:1.25}
+.odont-dialog .form-error{margin:5px 0 0;font-size:11px}
+.doctor-opg-source{display:inline-flex;align-items:center;gap:5px;background:#294a3e;color:#dbefe4;border:1px solid #4b6c60;border-radius:20px;padding:5px 9px;font-size:10px}
+.doctor-opg-source.placeholder{background:#573e27;color:#f5ddaa;border-color:#967951}
+.doctor-opg-view.fallback{background:radial-gradient(ellipse at 50% 40%,#29463c,#142b24 70%)}
+.doctor-opg-view.fallback img{object-fit:contain;max-height:300px}
+@media(min-width:1051px){.odont-arch.curved .odont-tooth:nth-child(1),.odont-arch.curved .odont-tooth:nth-child(8){transform:translate(-50%,-50%)}}
+@media(max-width:760px){.doctor-page .odontogram{padding:10px}.odont-jaw{padding:9px 7px 13px}.odont-arch.curved{height:255px;width:100%;margin:12px auto 0}.odont-arch.curved .odont-tooth{width:35px;height:43px;grid-template-rows:minmax(0,1fr) 14px;padding:1px 1px 0;border-radius:8px}.odont-arch.curved .odont-tooth b{font-size:10px;padding:1px 3px;min-width:19px}.odont-arch.curved .odont-mark{width:6px;height:6px;right:1px;top:1px}.odont-arch.curved .odont-gum{border-width:27px;border-bottom-width:0}.odont-jaw.lower .odont-gum{border-top-width:0;border-bottom-width:27px}.odont-arch.curved .odont-side{font-size:10px}.odont-arch.curved .odont-side.right{left:20%}.odont-arch.curved .odont-side.left{right:20%}.odont-dialog{border-radius:18px;width:calc(100% - 20px);max-width:calc(100% - 20px);max-height:calc(100dvh - 22px)}.odont-dialog .doctor-exam-form{max-height:calc(100dvh - 22px)}.odont-modal-head{padding:12px 13px}.odont-modal-title{gap:9px}.odont-modal-title h3{font-size:16px!important}.odont-modal-icon{width:42px;height:42px}.odont-modal-icon .odont-shape{height:32px}.odont-close{width:37px;height:37px}.odont-dialog-body{padding:12px}.odont-modal-footer{padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px))}.odont-dialog .doctor-exam-grid{gap:9px}.odont-dialog .doctor-exam-grid select{min-height:43px}.odont-modal-footer .btn{font-size:12px;min-height:43px}}
+@media(max-width:350px){.odont-arch.curved .odont-tooth{width:31px;height:41px}.odont-arch.curved{height:248px}.odont-arch.curved .odont-side.right{left:17%}.odont-arch.curved .odont-side.left{right:17%}}
+@media(prefers-reduced-motion:reduce){.odont-dialog[open]{animation:none}}
