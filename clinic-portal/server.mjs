@@ -22,6 +22,8 @@ CREATE TABLE appointments (id TEXT PRIMARY KEY, tenant TEXT NOT NULL, patient TE
 CREATE UNIQUE INDEX one_booking_per_slot ON appointments(slot) WHERE status IN ('booked','completed');
 CREATE TABLE messages (id TEXT PRIMARY KEY, tenant TEXT NOT NULL, patient TEXT NOT NULL REFERENCES patients(id), event TEXT NOT NULL, status TEXT NOT NULL, created TEXT NOT NULL);
 CREATE TABLE audit (id TEXT PRIMARY KEY, tenant TEXT NOT NULL, event TEXT NOT NULL, entity TEXT NOT NULL, created TEXT NOT NULL);
+CREATE TABLE clinical_options (id TEXT PRIMARY KEY, tenant TEXT NOT NULL, kind TEXT NOT NULL CHECK(kind IN ('finding','treatment')), label TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1, UNIQUE(tenant,kind,label));
+CREATE TABLE treatments (id TEXT PRIMARY KEY, tenant TEXT NOT NULL, patient TEXT NOT NULL REFERENCES patients(id), jaw TEXT NOT NULL, tooth INTEGER NOT NULL, finding_id TEXT NOT NULL REFERENCES clinical_options(id), treatment_id TEXT REFERENCES clinical_options(id), status TEXT NOT NULL, priority TEXT NOT NULL, created TEXT NOT NULL, updated TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1);
 `);
 const now=()=>new Date().toISOString();
 const uuid=()=>randomUUID();
@@ -33,6 +35,15 @@ function tx(fn){db.exec('BEGIN IMMEDIATE');try{const x=fn();db.exec('COMMIT');re
 const safeId=x=>typeof x==='string'&&/^[a-f0-9-]{36}$/.test(x);
 const safeDate=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(x)&&Number.isFinite(Date.parse(x+'+03:30'));
 const future=x=>safeDate(x)&&Date.parse(x+'+03:30')>Date.now();
+const DEFAULT_FINDINGS=['سالم / بدون یافته','پوسیدگی دندان','پوسیدگی ثانویه','ترمیم معیوب','شکستگی دندان','ترک دندان','سایش دندان','فرسایش مینای دندان','حساسیت دندانی','تغییر رنگ دندان','دندان ازدست‌رفته','دندان نهفته','دندان نیمه‌نهفته','نامرتبی دندان','فاصله بین دندان‌ها','التهاب لثه','خونریزی لثه','تحلیل لثه','جرم دندانی','پلاک دندانی','لقی دندان','مشکل پریودنتال','التهاب پالپ','نکروز پالپ','مشکل پری‌آپیکال','آبسه دندانی','درمان ریشه قبلی','روکش معیوب','پروتز معیوب','مشکل ایمپلنت','دندان شیری باقی‌مانده','دندان اضافی','نیاز به بررسی بیشتر'];
+const DEFAULT_TREATMENTS=['معاینه و پیگیری','آموزش بهداشت دهان','جرم‌گیری و بروساژ','فلورایدتراپی','فیشور سیلانت','ترمیم کامپوزیت','ترمیم آمالگام','ترمیم موقت','بازسازی دندان','درمان ریشه','درمان مجدد ریشه','پالپوتومی','پالپکتومی','کشیدن دندان','جراحی دندان نهفته','درمان لثه','روکش دندان','لمینت','ونیر کامپوزیت','بلیچینگ','ایمپلنت','بریج','پروتز متحرک','ارتودنسی','الاینر شفاف','نایت گارد','بررسی رادیوگرافی','ارجاع به متخصص'];
+const clinicalStatus=['planned','in_progress','completed','follow_up'];
+const clinicalPriority=['routine','soon','urgent'];
+const validTooth=(jaw,tooth)=>{
+  if(!Number.isInteger(tooth))return false;
+  const quadrant=Math.floor(tooth/10),n=tooth%10;
+  return (jaw==='upper'?[1,2,5,6]:jaw==='lower'?[3,4,7,8]:[]).includes(quadrant)&&n>=1&&n<=(quadrant<=4?8:5);
+};
 function seed(tenant){
   // Synthetic appointments and a fully fictional patient; never real PII.
   const day=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tehran',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(Date.now()+86400000));
@@ -41,6 +52,8 @@ function seed(tenant){
   const p=uuid();run('INSERT INTO patients VALUES(?,?,?,?,?,?,?)',p,tenant,'بیمار','نمونه','1995-05-01','09000000002',now());
   run('INSERT INTO files VALUES(?,?,?,?,?)',uuid(),tenant,p,'تصویر OPG آزمایشی',now());
   run('INSERT INTO consultations VALUES(?,?,?,?,?,?)',uuid(),tenant,p,'new','',now());
+  for(const [kind,labels] of [['finding',DEFAULT_FINDINGS],['treatment',DEFAULT_TREATMENTS]])
+    for(const label of labels)run('INSERT INTO clinical_options(id,tenant,kind,label) VALUES(?,?,?,?)',uuid(),tenant,kind,label);
 }
 const SESSION_TTL=4*60*60*1000;
 const FRONTEND_ORIGIN='https://nakhl-dental-refresh.onrender.com';
@@ -50,7 +63,13 @@ function session(req,res,crossOrigin=false,bootstrap=false){
   if(!s){
     if(crossOrigin&&!bootstrap)fail(401,'نشست آزمایشی منقضی شده است؛ صفحه را تازه‌سازی کنید.');
     const id=randomBytes(32).toString('hex'),csrf=randomBytes(32).toString('hex');
-    // Keep demo memory bounded; reject excessive sessions instead of growing without limit.
+    // Remove expired isolated *synthetic* demo tenants before counting capacity.
+    // Dependent rows first; this does not touch any active session.
+    const expired=q('SELECT id FROM sessions WHERE expires<=?',Date.now());
+    if(expired.length)tx(()=>{for(const {id:old} of expired){
+      for(const table of ['treatments','clinical_options','appointments','consultations','files','messages','audit','slots','patients'])run('DELETE FROM '+table+' WHERE tenant=?',old);
+      run('DELETE FROM sessions WHERE id=?',old);
+    }});
     if(one('SELECT COUNT(*) AS n FROM sessions').n>=300)fail(503,'ظرفیت نسخه نمایشی تکمیل است؛ بعداً تلاش کنید.');
     tx(()=>{run('INSERT INTO sessions(id,csrf,doctor,expires) VALUES(?,?,0,?)',id,csrf,Date.now()+SESSION_TTL);seed(id);});
     s=one('SELECT * FROM sessions WHERE id=?',id);
@@ -90,6 +109,8 @@ function dashboard(tenant){
     slots:slots(tenant),
     files:q('SELECT id,patient,name,created FROM files WHERE tenant=? ORDER BY created DESC',tenant),
     messages:q('SELECT m.id,m.patient,m.event,m.status,m.created,p.given,p.family FROM messages m JOIN patients p ON p.id=m.patient WHERE m.tenant=? ORDER BY m.created DESC',tenant),
+    catalog:q('SELECT id,kind,label,active FROM clinical_options WHERE tenant=? ORDER BY kind,label',tenant),
+    treatments:q(`SELECT t.id,t.patient,t.jaw,t.tooth,t.finding_id,t.treatment_id,t.status,t.priority,t.created,t.updated,f.label AS finding, p.label AS treatment FROM treatments t JOIN clinical_options f ON f.id=t.finding_id LEFT JOIN clinical_options p ON p.id=t.treatment_id WHERE t.tenant=? AND t.active=1 ORDER BY t.updated DESC`,tenant),
     audit:q('SELECT event,entity,created FROM audit WHERE tenant=? ORDER BY created DESC LIMIT 50',tenant)
   };
 }
@@ -141,6 +162,42 @@ const server=http.createServer(async(req,res)=>{
       return json(res,201,result);
     }
     doctor(s);
+    if(path==='/api/doctor/catalog'){
+      if(!['finding','treatment'].includes(b.kind)||!['add','remove','restore'].includes(b.action))fail(400,'نوع گزینه معتبر نیست.');
+      if(b.action==='add'){
+        const label=typeof b.label==='string'?b.label.trim().replace(/\s+/gu,' ').normalize('NFC'):'';
+        // Public demo accepts only short clinical vocabulary, never notes,
+        // patient identifiers, phone numbers or uploaded medical records.
+        if(label.length<2||label.length>65||!(/^[\p{L}\p{M}\p{Zs}\u200c\-\/()]+$/u.test(label)))fail(400,'فقط یک اصطلاح کوتاه درمانی، بدون اطلاعات بیمار وارد کنید.');
+        const old=one('SELECT id FROM clinical_options WHERE tenant=? AND kind=? AND label=?',tenant,b.kind,label);
+        if(old){run('UPDATE clinical_options SET active=1 WHERE tenant=? AND id=?',tenant,old.id);return json(res,200,{ok:true,id:old.id});}
+        if(one('SELECT COUNT(*) AS n FROM clinical_options WHERE tenant=?',tenant).n>=150)fail(400,'ظرفیت فهرست آزمایشی تکمیل است.');
+        const id=uuid();run('INSERT INTO clinical_options(id,tenant,kind,label) VALUES(?,?,?,?)',id,tenant,b.kind,label);audit(tenant,'catalog.added',id);return json(res,201,{ok:true,id});
+      }
+      if(!safeId(b.id)||!one('SELECT id FROM clinical_options WHERE tenant=? AND kind=? AND id=?',tenant,b.kind,b.id))fail(404,'گزینه پیدا نشد.');
+      run('UPDATE clinical_options SET active=? WHERE tenant=? AND id=?',b.action==='restore'?1:0,tenant,b.id);
+      audit(tenant,'catalog.'+b.action,b.id);return json(res,200,{ok:true});
+    }
+    if(path==='/api/doctor/treatment'){
+      if(!safeId(b.patient)||!one('SELECT 1 FROM patients WHERE tenant=? AND id=?',tenant,b.patient))fail(404,'پرونده پیدا نشد.');
+      if(b.action==='remove'){
+        if(!safeId(b.id)||!one('SELECT id FROM treatments WHERE tenant=? AND patient=? AND id=? AND active=1',tenant,b.patient,b.id))fail(404,'معاینه پیدا نشد.');
+        run('UPDATE treatments SET active=0,updated=? WHERE tenant=? AND id=?',now(),tenant,b.id);audit(tenant,'treatment.removed',b.id);return json(res,200,{ok:true});
+      }
+      if(b.action!=='save'||!validTooth(b.jaw,b.tooth)||!clinicalStatus.includes(b.status)||!clinicalPriority.includes(b.priority))fail(400,'فک، شماره دندان، وضعیت و اولویت را معتبر انتخاب کنید.');
+      const current=b.id&&safeId(b.id)?one('SELECT * FROM treatments WHERE tenant=? AND patient=? AND id=? AND active=1',tenant,b.patient,b.id):null;
+      if(b.id&&!current)fail(404,'معاینه پیدا نشد.');
+      const find=one('SELECT id,active FROM clinical_options WHERE tenant=? AND kind=? AND id=?',tenant,'finding',String(b.finding||''));
+      const plan=b.treatment?one('SELECT id,active FROM clinical_options WHERE tenant=? AND kind=? AND id=?',tenant,'treatment',String(b.treatment)):null;
+      if(!find||(!find.active&&current?.finding_id!==find.id)|| (b.treatment&&(!plan||(!plan.active&&current?.treatment_id!==plan.id))))fail(400,'گزینه معاینه یا درمان معتبر نیست.');
+      if(current){
+        run('UPDATE treatments SET jaw=?,tooth=?,finding_id=?,treatment_id=?,status=?,priority=?,updated=? WHERE tenant=? AND id=?',b.jaw,b.tooth,find.id,plan?.id||null,b.status,b.priority,now(),tenant,current.id);
+        audit(tenant,'treatment.updated',current.id);return json(res,200,{ok:true,id:current.id});
+      }
+      if(one('SELECT COUNT(*) AS n FROM treatments WHERE tenant=?',tenant).n>=500)fail(400,'ظرفیت نمونه‌های درمان تکمیل است.');
+      const id=uuid(),time=now();run('INSERT INTO treatments(id,tenant,patient,jaw,tooth,finding_id,treatment_id,status,priority,created,updated) VALUES(?,?,?,?,?,?,?,?,?,?,?)',id,tenant,b.patient,b.jaw,b.tooth,find.id,plan?.id||null,b.status,b.priority,time,time);
+      audit(tenant,'treatment.created',id);return json(res,201,{ok:true,id});
+    }
     if(path==='/api/doctor/consultation'){
       if(!safeId(b.id)||!['new','reviewed','needs_visit','closed'].includes(b.status))fail(400,'وضعیت معتبر نیست.');
       const row=one('SELECT * FROM consultations WHERE tenant=? AND id=?',tenant,b.id);if(!row)fail(404,'درخواست پیدا نشد.');
