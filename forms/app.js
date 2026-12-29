@@ -162,7 +162,7 @@ function toothShape(n){
 }
 function toothButton(n,records,selected,pos){
   const items=records.filter(t=>Number(t.tooth)===n),status=chartStatus(items);
-  return `<button type="button" class="odont-tooth ${status} ${selected===n?'selected':''}" data-action="select-tooth" data-id="${n}" style="--tx:${pos.x}%;--ty:${pos.y}%;--angle:${pos.angle}deg" aria-pressed="${selected===n}" aria-label="دندان ${fa(n)}، ${toothStates[status]}" title="دندان ${fa(n)} · ${toothStates[status]}"><span class="odont-shape ${toothShape(n)}" aria-hidden="true"></span><b>${fa(n)}</b>${items.length?'<span class="odont-mark" aria-hidden="true"></span>':''}</button>`;
+  return `<button type="button" class="odont-tooth ${status} ${selected===n?'selected':''}" data-action="select-tooth" data-id="${n}" data-posterior="${n%10>=(n>=50?4:6)}" data-side="${pos.x<50?"right":"left"}" style="--tx:${pos.x}%;--ty:${pos.y}%;--angle:${pos.angle}deg" aria-pressed="${selected===n}" aria-label="دندان ${fa(n)}، ${toothStates[status]}" title="دندان ${fa(n)} · ${toothStates[status]}"><span class="odont-shape ${toothShape(n)}" aria-hidden="true"></span><b>${fa(n)}</b>${items.length?'<span class="odont-mark" aria-hidden="true"></span>':''}</button>`;
 }
 function odontogramContent(p,records){
   const selected=Number(state.selectedTooth)||0,primary=state.dentition==='primary',n=primary?5:8;
