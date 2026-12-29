@@ -12,22 +12,23 @@ const btn=(label,action,cl='secondary',id='')=>`<button type="button" class="btn
 const pill=s=>`<span class="pill ${esc(s)}">${esc(statuses[s]||s)}</span>`;
 const empty=t=>`<div class="empty">${esc(t)}</div>`;
 const API='https://nakhl-dental-portal-demo.onrender.com';
+const SAME_ORIGIN=location.origin===API;
 const SESSION_KEY='nakhl.demo.session.v1';
 let sessionPromise=null;
 function savedToken(){try{return localStorage.getItem(SESSION_KEY)||sessionStorage.getItem(SESSION_KEY)||'';}catch{return '';}}
 function keepToken(token){try{sessionStorage.setItem(SESSION_KEY,token);localStorage.setItem(SESSION_KEY,token);}catch{}}
 function connectionStatus(status,message=''){
   state.connection=status;
-  const el=document.getElementById('doctor-connection');if(el){el.dataset.state=status;el.textContent=message||({live:'متصل · به‌روزرسانی خودکار',connecting:'در حال اتصال به سرور آزمایشی…',offline:'ارتباط قطع است · تلاش مجدد',ready:'سرور آماده است',preview:'پیش‌نمایش آفلاین · داده ساختگی'}[status]||status);}
+  const el=document.getElementById('doctor-connection');if(el){el.dataset.state=status;el.textContent=message||({live:'متصل · به‌روزرسانی خودکار',connecting:'در حال اتصال به سرور آزمایشی…',offline:'ارتباط قطع است · تلاش مجدد',ready:'برای ورود آنلاین دکمه ورود را بزنید',preview:'پیش‌نمایش آفلاین · داده ساختگی'}[status]||status);}
   const sync=document.getElementById('doctor-sync-time');if(sync&&state.lastSync)sync.textContent='آخرین دریافت: '+new Intl.DateTimeFormat('fa-IR',{hour:'2-digit',minute:'2-digit',second:'2-digit',timeZone:'Asia/Tehran'}).format(state.lastSync);
 }
 async function request(path,data,token,csrf){
   const headers={};
-  if(token)headers.Authorization='Bearer '+token;
+  if(token&&!SAME_ORIGIN)headers.Authorization='Bearer '+token;
   if(data!==undefined){headers['Content-Type']='application/json';headers['X-CSRF-Token']=csrf;}
   const ctl=new AbortController(),timeout=setTimeout(()=>ctl.abort(),65000);
   try{
-    const r=await fetch(API+path,{method:data===undefined?'GET':'POST',headers,body:data===undefined?undefined:JSON.stringify(data),credentials:'omit',cache:'no-store',signal:ctl.signal});
+    const r=await fetch(API+path,{method:data===undefined?'GET':'POST',headers,body:data===undefined?undefined:JSON.stringify(data),credentials:SAME_ORIGIN?'same-origin':'omit',cache:'no-store',signal:ctl.signal});
     if(!r.headers.get('Content-Type')?.includes('application/json'))throw Error('سرور در حال آماده‌سازی است؛ دوباره تلاش کنید.');
     const d=await r.json();if(!r.ok)throw Object.assign(Error(d.error||'عملیات انجام نشد.'),{status:r.status});return d;
   }catch(e){if(e.name==='AbortError')throw Error('پاسخ سرور طول کشید؛ دوباره تلاش کنید.');throw e;}finally{clearTimeout(timeout);}
@@ -36,7 +37,7 @@ function ensureSession(){
   if(state.session)return Promise.resolve(state.session);
   if(!sessionPromise)sessionPromise=(async()=>{
     if(page==='doctor')connectionStatus('connecting');
-    for(let i=0;i<2;i++){try{const d=await request('/api/session',undefined,savedToken());if(!d.token||d.mode!=='demo')throw Error('نشست آزمایشی معتبر نیست.');if(!state.offline){state.session=d;keepToken(d.token);if(page==='doctor')connectionStatus('ready');}return d;}catch(e){if(i===1){if(page==='doctor'&&!state.offline)connectionStatus('offline',e.message);throw e;}await new Promise(r=>setTimeout(r,1200));}}
+    for(let i=0;i<2;i++){try{const d=await request('/api/session',undefined,savedToken());if((!SAME_ORIGIN&&!d.token)||d.mode!=='demo')throw Error('نشست آزمایشی معتبر نیست.');if(!state.offline){state.session=d;if(d.token&&!SAME_ORIGIN)keepToken(d.token);if(page==='doctor')connectionStatus('ready');}return d;}catch(e){if(i===1){if(page==='doctor'&&!state.offline)connectionStatus('offline',e.message);throw e;}await new Promise(r=>setTimeout(r,1200));}}
   })().finally(()=>sessionPromise=null);
   return sessionPromise;
 }
@@ -76,7 +77,7 @@ function previewApi(path,b){
 }
 
 async function api(path,data){if(state.offline)return previewApi(path,data);const s=await ensureSession();if(path==='/api/session')return s;return request(path,data,s.token,s.csrf);}
-const page=location.pathname.split('/').pop()?.replace('.html','')||'consultation';
+const page=SAME_ORIGIN&&location.pathname==='/doctor-direct'?'doctor':location.pathname.split('/').pop()?.replace('.html','')||'consultation';
 function toast(msg,isError=false){document.querySelector('.toast')?.remove();const el=document.createElement('div');el.className='toast'+(isError?' error':'');el.setAttribute('role','status');el.textContent=msg;document.body.appendChild(el);setTimeout(()=>el.remove(),4000);}
 function nav(){for(const a of document.querySelectorAll('.topbar nav a')){if(a.getAttribute('href')===location.pathname)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');}}
 function home(){app.innerHTML=`<section class="hero"><span class="eyebrow">درگاه یکپارچه نخل</span><h1>مراقبت از لبخند، از همین‌جا آغاز می‌شود.</h1><p>درخواست مشاوره تخصصی، مشاهده زمان‌های آزاد و مدیریت پرونده‌ها در یک سامانه یکپارچه.</p></section><div class="choices"><article class="choice"><div class="ico">✚</div><h2>دریافت مشاوره</h2><p>ثبت مشخصات و تصویر OPG برای بررسی توسط پزشک.</p><a class="btn primary" href="/forms/consultation.html">شروع مشاوره ←</a></article><article class="choice"><div class="ico">▦</div><h2>رزرو نوبت آنلاین</h2><p>ثبت اولیه بیمار و انتخاب زمان آزاد کلینیک.</p><a class="btn primary" href="/forms/booking.html">انتخاب نوبت ←</a></article><article class="choice"><div class="ico">▤</div><h2>پنل پزشک</h2><p>مشاوره‌ها، پرونده بیمار، نوبت‌ها و برنامه کاری.</p><a class="btn secondary" href="/forms/doctor.html">ورود آزمایشی ←</a></article></div>`;}
@@ -116,10 +117,23 @@ const tabs=[['overview','نمای کلی'],['consultations','درخواست‌ه
 const treatmentStatuses={planned:'برنامه‌ریزی‌شده',in_progress:'در حال درمان',completed:'انجام‌شده',follow_up:'پیگیری'};
 const priorities={routine:'عادی',soon:'اولویت بالا',urgent:'فوری'};
 const jawNames={upper:'فک بالا',lower:'فک پایین'};
+async function openDoctor(){
+  const headers={};const token=!SAME_ORIGIN?savedToken():'';
+  if(token)headers.Authorization='Bearer '+token;
+  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),25000);
+  const notice=setTimeout(()=>{if(!state.offline)connectionStatus('connecting','سرور رایگان در حال آماده‌شدن است؛ می‌توانید پیش‌نمایش را فوری باز کنید.');},5000);
+  try{
+    const response=await fetch(API+'/api/doctor/open',{method:'POST',headers,credentials:SAME_ORIGIN?'same-origin':'omit',cache:'no-store',signal:controller.signal});
+    if(!response.headers.get('Content-Type')?.includes('application/json'))throw Error('پاسخ سرور هنوز آماده نیست.');
+    const d=await response.json();if(!response.ok||d.mode!=='demo'||!d.doctor||!d.dashboard||(!SAME_ORIGIN&&!d.token))throw Error(d.error||'ورود آنلاین برقرار نشد.');
+    if(state.offline)return;
+    const {dashboard,...session}=d;state.session=session;if(session.token&&!SAME_ORIGIN)keepToken(session.token);state.dashboard=dashboard;state.lastSync=new Date();state.connection='live';dashboardShell();
+  }finally{clearTimeout(timeout);clearTimeout(notice);}
+}
 function login(){
   document.body.classList.remove('doctor-modal-open');
   document.body.classList.add('doctor-page');
-  app.innerHTML=`<div class="doctor-login"><div class="doctor-login-brand"><img src="/forms/brand/logo-mark.webp" alt="نخل"><h2>مدیریت کلینیک نخل</h2><p>مشاوره، نوبت‌دهی و پرونده‌های بیمار در یک فضای کاری یکپارچه</p><div class="doctor-login-features"><span>◫ مدیریت نوبت</span><span>▤ پرونده و OPG</span><span>✚ معاینات دندانی</span></div></div><div class="doctor-login-card"><span class="doctor-overline">ورود پزشک</span><h1>خوش آمدید، دکتر عباسی</h1><p>این درگاه آزمایشی است و به اطلاعات واقعی بیماران متصل نیست.</p><div class="doctor-connection" id="doctor-connection" data-state="${state.connection}">${state.connection==='offline'?'ارتباط قطع است · تلاش مجدد':state.connection==='ready'?'سرور آماده است':'در حال اتصال به سرور آزمایشی…'}</div><p id="doctor-login-error" class="form-error" role="alert"></p>${btn('ورود به پنل آنلاین','login','primary full')}${btn('باز کردن فوری پیش‌نمایش آفلاین','enter-preview','secondary full')}<a class="doctor-back" href="/">بازگشت به سایت کلینیک</a><small>اگر اتصال آنلاین برقرار نشد، پیش‌نمایش آفلاین را انتخاب کنید. پیش‌نمایش فقط پرونده‌ ساختگی همین مرورگر است.</small></div></div>`;
+  app.innerHTML=`<div class="doctor-login"><div class="doctor-login-brand"><img src="/forms/brand/logo-mark.webp" alt="نخل"><h2>مدیریت کلینیک نخل</h2><p>مشاوره، نوبت‌دهی و پرونده‌های بیمار در یک فضای کاری یکپارچه</p><div class="doctor-login-features"><span>◫ مدیریت نوبت</span><span>▤ پرونده و OPG</span><span>✚ معاینات دندانی</span></div></div><div class="doctor-login-card"><span class="doctor-overline">ورود پزشک</span><h1>خوش آمدید، دکتر عباسی</h1><p>این درگاه آزمایشی است و به اطلاعات واقعی بیماران متصل نیست.</p><div class="doctor-connection" id="doctor-connection" data-state="${state.connection}">${state.connection==='offline'?'ارتباط قطع است · تلاش مجدد':state.connection==='ready'?'آماده ورود آزمایشی':'در حال اتصال به سرور آزمایشی…'}</div><p id="doctor-login-error" class="form-error" role="alert"></p>${btn('ورود به پنل آنلاین','login','primary full')}${btn('باز کردن فوری پیش‌نمایش آفلاین','enter-preview','secondary full')}${!SAME_ORIGIN?'<a class="btn secondary full" href="https://nakhl-dental-portal-demo.onrender.com/doctor-direct">ورود مستقیم آنلاین (مسیر جایگزین)</a>':'<small>مسیر مستقیم دارای نشست آزمایشی جداگانه است.</small>'}<a class="doctor-back" href="https://nakhl-dental-refresh.onrender.com/">بازگشت به سایت کلینیک</a><small>اگر اتصال آنلاین برقرار نشد، پیش‌نمایش آفلاین را انتخاب کنید. پیش‌نمایش فقط پرونده‌ ساختگی همین مرورگر است.</small></div></div>`;
 }
 const kpis=d=>[['consultations','مشاوره جدید',d.consultations.filter(x=>x.status==='new').length,'✚','amber'],['appointments','نوبت فعال',d.appointments.filter(x=>x.status==='booked').length,'▦','green'],['patients','پرونده بیماران',d.patients.length,'▤','blue'],['patients','معاینات ثبت‌شده',(d.treatments||[]).length,'✓','gold']];
 function kpiHtml(d){return kpis(d).map(([id,label,count,ico,color])=>`<button type="button" class="doctor-kpi ${color}" data-action="tab" data-id="${id}"><span class="doctor-kpi-icon">${ico}</span><span class="doctor-kpi-label">${label}</span><b>${fa(count)}</b><span class="doctor-kpi-arrow">←</span></button>`).join('');}
@@ -244,8 +258,8 @@ else if(a==='wizard-back'){state.step=Math.max(1,state.step-1);await patientForm
 else if(a==='enter-preview'){enterPreview();}
 else if(a==='login'){
   const original=el.textContent;el.textContent='در حال اتصال و ورود…';connectionStatus('connecting');
-  try{let s=await ensureSession();if(state.offline)return;try{await request('/api/doctor/login',{},s.token,s.csrf);}catch(err){if(err.status!==401)throw err;state.session=null;s=await ensureSession();if(state.offline)return;await request('/api/doctor/login',{},s.token,s.csrf);}if(state.offline)return;state.session.doctor=true;await loadDashboard();}
-  catch(err){if(state.offline)return;connectionStatus('offline');const box=document.getElementById('doctor-login-error');if(box)box.textContent='ارتباط آنلاین برقرار نشد. برای مشاهده فوری، پیش‌نمایش آفلاین را باز کنید.';throw err;}
+  try{await openDoctor();}
+  catch(err){if(state.offline)return;connectionStatus('offline');enterPreview();toast('ارتباط آنلاین برقرار نشد؛ پیش‌نمایش آزمایشی مستقل باز شد. برای ورود آنلاین، از پنل خارج شوید و مسیر مستقیم را امتحان کنید.',true);}
   finally{el.textContent=original;}
 }
 else if(a==='logout'){if(state.offline){location.reload();return;}await api('/api/doctor/logout',{});state.session.doctor=false;login();}
@@ -286,7 +300,7 @@ else if(f.id==='bulk-form'){const r=await api('/api/doctor/slots/bulk',{day:data
 }catch(err){if(f.id==='patient-form')state.step=stepBefore;const box=f.querySelector('#form-error, #exam-error');if(box)box.textContent=err.message;else toast(err.message,true);}finally{state.busy=Math.max(0,state.busy-1);if(submit){submit.disabled=false;submit.textContent=previousButton;}}});
 nav();
 if(page==='doctor'){
-  login();ensureSession().then(s=>{if(s.doctor&&!state.offline)return loadDashboard();}).catch(e=>{if(state.offline)return;connectionStatus('offline');const box=document.getElementById('doctor-login-error');if(box)box.textContent='ارتباط آنلاین برقرار نشد؛ پیش‌نمایش آفلاین در دسترس است.';});
+  state.connection='ready';login();
 }else{
   patientForm(page==='booking'?'booking':'consultation');ensureSession().catch(()=>{});
 }
