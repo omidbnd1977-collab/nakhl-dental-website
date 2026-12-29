@@ -143,7 +143,7 @@ async function refreshQuiet(){
       const editing=app.contains(document.activeElement)&&['INPUT','SELECT','TEXTAREA'].includes(document.activeElement.tagName);
       if(editing||state.examDraft)updateDashboardSummary();else dashboardShell();
     }else connectionStatus('live');
-  }catch(e){connectionStatus('offline',e.status===401?'نشست آزمایشی منقضی شده؛ ورود مجدد لازم است.':'ارتباط موقتاً قطع شد · تلاش مجدد');}finally{state.refreshing=false;}
+  }catch(e){if(e.status===401){state.session=null;state.dashboard=null;clearExam();state.patient=null;state.tab='overview';state.connection='offline';login();const box=document.getElementById('doctor-login-error');if(box)box.textContent='نشست قبلی منقضی شده است. برای ایجاد نشست آزمایشی جدید، دوباره وارد شوید.';}else connectionStatus('offline','ارتباط موقتاً قطع شد · تلاش مجدد');}finally{state.refreshing=false;}
 }
 function captureExam(){const f=document.getElementById('exam-form');if(!f)return;const d=new FormData(f);state.examDraft=Object.fromEntries(d.entries());}
 function clearExam(){state.examEdit=null;state.examDraft=null;state.opgZoom=1;}
@@ -159,7 +159,7 @@ else if(a==='sample'||a==='remove-sample'){state.sample=a==='sample';await patie
 else if(a==='wizard-back'){state.step=Math.max(1,state.step-1);await patientForm(state.view);}
 else if(a==='login'){
   const original=el.textContent;el.textContent='در حال اتصال و ورود…';connectionStatus('connecting');
-  try{await api('/api/doctor/login',{});state.session.doctor=true;await loadDashboard();}
+  try{try{await api('/api/doctor/login',{});}catch(err){if(err.status!==401)throw err;state.session=null;await ensureSession();await api('/api/doctor/login',{});}state.session.doctor=true;await loadDashboard();}
   catch(err){connectionStatus('offline');const box=document.getElementById('doctor-login-error');if(box)box.textContent=err.message;throw err;}
   finally{el.textContent=original;}
 }
